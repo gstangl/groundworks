@@ -1,0 +1,68 @@
+name: Groundworks feedback
+description: Report a bug, confusing experience, suggestion or useful result about Groundworks itself.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is **public** and goes to **gstangl/groundworks**, not your application's tracker.
+        Describe Groundworks' behavior with a synthetic reproduction. Do not name your project, product, customers or colleagues, and remove private paths and URLs. Mark unknowns honestly.
+        Report security problems privately as described in [SECURITY.md](https://github.com/gstangl/groundworks/blob/main/SECURITY.md), not with this form.
+        You can also ask your agent to use **groundworks-feedback** to prepare this report.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Feedback kind
+      options:
+        - Bug
+        - Confusing or costly experience
+        - Suggestion
+        - Helpful experience
+        - Uncertain
+    validations:
+      required: true
+  - type: textarea
+    id: intent
+    attributes:
+      label: Intent
+      description: What were you trying to do? Include the relevant request to your agent when it helps.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Installed Groundworks version/source, before and after an upgrade, agent/runtime/version, model if known, OS and relevant Node/npm versions. Unknown is fine.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Starting state, numbered steps or exact commands, smallest synthetic input/configuration, relevant instruction excerpt, and what you actually reran. Explain any missing reproduction.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed
+      description: Expected behavior and its source; actual result, relevant exact error/exit code or safe screenshot. Mark suspected causes as hypotheses.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and attempts
+      description: Observed effort or blocked work, recurrence, attempted workarounds and their results. Do not invent measurements.
+  - type: textarea
+    id: resolution
+    attributes:
+      label: Repair evidence
+      description: What observable result would resolve this? How could a maintainer verify it? State remaining unknowns. For helpful experiences, describe the mechanism worth keeping.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Sharing
+      options:
+        - label: I reviewed the report and removed secrets, private project/customer data, personal identifiers and private URLs.
+          required: true

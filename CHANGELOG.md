@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to Groundworks are documented here. Versions follow Semantic Versioning.
+
+## Unreleased
+
+## 1.0.0
+
+First stable and first public release.
+
+- An `AGENTS.md` rulebook and project documents that Claude Code and Codex read before they change your project: intended behavior, current work, checks and how decisions are made.
+- Sixteen agent skills for recurring jobs: sandbox experiments with numbered rounds and lettered variants, promotion of a chosen prototype, isolated task worktrees with local previews and a matching pull request, readable specifications, tickets, independent commit review, release steps, status reports and updates.
+- A local Node.js CLI (`groundworks`) that installs and adopts the kit without overwriting existing files, checks structure and links, runs registered project checks, keeps local evidence and serves the sandbox. It calls no AI model and has no runtime dependencies.
+- Installation with Homebrew (`brew install gstangl/tap/groundworks`) or as a pinned development dependency from the release archive, verified against `SHA256SUMS`.
+- Homebrew delivery for the tools you build: `groundworks homebrew` configures a formula or cask for your publisher tap, publishes each release with checksum readback and can mirror a privately developed project into a public repository, refusing private terms, local paths, credentials and broken links.
+- Workspace projects can select and cache their package checks with Turborepo. `groundworks turbo setup` previews and, for npm, installs the pinned Turborepo 2.11.14 as a project development dependency with a `turbo.json` whose `transit` task invalidates dependents when a workspace dependency changes. Groundworks runs every check with one Turborepo cache shared by all worktrees, records how many tasks executed or were replayed, forces execution for target runs and refuses replayed results for production. `groundworks turbo audit` runs a task under observation and names every file it reads outside its cache key, with the `inputs` entry that covers it. Groundworks itself still has no runtime dependencies.
+- `test run --affected` runs only the checks whose observed inputs changed. Groundworks records which repository files each check's own command read, including modules loaded in Node child processes, and skips a check only when an earlier pass had byte-identical inputs. `test plan --affected --touching <path>` names the checks a file can affect before it is edited. `--shadow` verifies the predictions. Skipped checks are never evidence for a target, release or CI. Requires Node 22.15 or newer on macOS or Linux; elsewhere every check runs.
+- `groundworks update` previews a newer release, installs it into the project, reconciles managed files while protecting customized ones, and verifies the result.

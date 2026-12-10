@@ -1,0 +1,50 @@
+# Public package check: pack this release, install it into a fresh project
+# and exercise the CLI there, on every supported Node line. The full
+# development test suite runs before a release is published; this workflow
+# checks that the public source builds the package people install.
+name: Package
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node: [20, 22, 24]
+        include:
+          - os: macos-latest
+            node: 24
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Pack
+        run: npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Install into a fresh project and exercise the CLI
+        env:
+          GROUNDWORKS_NO_UPDATE_CHECK: "1"
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          project="$RUNNER_TEMP/project"
+          mkdir "$project" && cd "$project"
+          git init --quiet
+          echo '{ "private": true }' > package.json
+          npm install --ignore-scripts --no-audit --no-fund --save-dev "$RUNNER_TEMP/gstangl-groundworks-$version.tgz"
+          test "$(npx --no-install groundworks --version)" = "$version"
+          npx --no-install groundworks init .
+          npx --no-install groundworks check .
+          test -f AGENTS.md

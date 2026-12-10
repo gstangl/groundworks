@@ -1,0 +1,60 @@
+{
+  "name": "@gstangl/groundworks",
+  "version": "1.0.0",
+  "description": "A lean kit for agentic engineering: one AGENTS.md, contracts as data, an assurance ladder, a fresh-session verifier and deterministic checks.",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "groundworks": {
+    "updatePolicy": "migration"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "bin": {
+    "groundworks": "bin/groundworks.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "kit",
+    "skills",
+    "README.md",
+    "INSTALL.md",
+    "VISION.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node bin/groundworks.mjs check",
+    "status": "node bin/groundworks.mjs status",
+    "test:sandbox-browser": "node tests/browser/sandbox.mjs && node tests/browser/sandbox-hmr.mjs && node tests/browser/sandbox-pages.mjs && node tests/browser/sandbox-print.mjs",
+    "sandbox:preview": "node scripts/trials/sandbox-preview.mjs",
+    "test:report-browser": "node tests/browser/system-report.mjs",
+    "test:technical-errors-browser": "node tests/browser/technical-errors.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gstangl/groundworks.git"
+  },
+  "keywords": [
+    "agents",
+    "agentic-engineering",
+    "AGENTS.md",
+    "claude-code",
+    "codex",
+    "contracts"
+  ],
+  "devDependencies": {
+    "astro": "7.4.2",
+    "marked": "18.1.2",
+    "playwright": "1.63.0",
+    "portless": "0.15.7",
+    "turbo": "2.11.14",
+    "vite": "8.3.5"
+  }
+}

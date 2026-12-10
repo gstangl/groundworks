@@ -1,0 +1,72 @@
+{
+  "runtimes": [
+    "claude-code",
+    "codex"
+  ],
+  "skills": [
+    {
+      "name": "groundworks-portless",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-grill",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-spec",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-contract",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-verify",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-status",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-update",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-runner",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-ticket",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-sandbox",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-promote",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-release",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-feedback",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-integrity",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-pull-request",
+      "source": "package"
+    },
+    {
+      "name": "groundworks-cleanup",
+      "source": "package"
+    }
+  ]
+}

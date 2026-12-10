@@ -1,0 +1,41 @@
+# Homebrew delivery (docs/groundworks/homebrew.md): when a release is
+# published, build its archive and let Groundworks attach it to the release,
+# read it back and update the formula or cask in the publisher tap.
+# Dormant until the repository variable HOMEBREW_RELEASE is "enabled" and the
+# secret HOMEBREW_RELEASE_TOKEN (contents: write on the release repository and
+# the tap) exists. Rehearse first: groundworks homebrew publish without --write.
+name: Homebrew
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  homebrew:
+    if: vars.HOMEBREW_RELEASE == 'enabled'
+    runs-on: ubuntu-latest # Mac apps: build, sign and notarize on macos-latest.
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      # Node CLIs: the npm archive is the release asset. Replace this step for
+      # other artifacts, e.g. a signed and notarized .dmg for a cask.
+      - name: Build the release archive
+        run: npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Publish to Homebrew
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_RELEASE_TOKEN }}
+        run: |
+          test -n "$GH_TOKEN" || { echo 'HOMEBREW_RELEASE_TOKEN is missing' >&2; exit 1; }
+          version="${TAG#v}"
+          asset=$(node -p 'require("./groundworks/homebrew.json").asset.replaceAll("{version}", process.argv[1])' "$version")
+          npx --no-install groundworks homebrew publish --release "$version" --archive "$RUNNER_TEMP/$asset" --tag "$TAG" --write
