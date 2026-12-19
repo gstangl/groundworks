@@ -4,6 +4,13 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.1.0
+
+- New tickets use format 2. Link material requirements to their sources and give concrete acceptance examples. Bug reports include steps to reproduce the problem or explain what prevented reproduction. Use the optional Preserve section for behavior that must stay unchanged.
+- `ticket from-check` starts an investigation when a check fails. The failure alone does not establish what the product should do.
+- `ticket check` works offline. First publication requires the current sections, including Source and, for bugs, Reproduction. GitHub creation and format 2 edits check linked GitHub issues and pull requests before writing, including at completion. Use fenced code blocks for example URLs because indentation alone can still trigger a lookup. Existing published tickets can still be updated and completed without migration.
+- The kit calls for matching behavior across the GUI and CLI for shared product capabilities. Projects without a CLI can use a suitable API. Record intentional differences in the specification and include examples in affected tickets.
+
 ## 1.0.0
 
 First stable and first public release.

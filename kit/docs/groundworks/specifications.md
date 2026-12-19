@@ -4,7 +4,7 @@ A specification states intended behavior. Accepted requirements are binding; a d
 
 ## Write for the product builder
 
-Use plain English, stable terms, short sentences and observable examples. Describe what a person can do and what happens; leave implementation choices open unless they are part of the obligation. Avoid empty sections and summaries that repeat the same rule.
+Use plain English, stable terms and observable examples. Specify shared behavior once across affected interfaces. Record [parity exceptions](principles.md#human-and-agent-parity) and reasons. Leave implementation open unless required. Omit empty or repetitive sections.
 
 For consequential unresolved intent, use [coaching](coaching.md) at the needed depth. Reuse settled decisions; intensive conversations use `groundworks-grill`. An experiential question may need a proposed Sandbox experiment before its rule can be accepted.
 

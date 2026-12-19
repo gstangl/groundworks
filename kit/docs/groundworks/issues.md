@@ -1,47 +1,47 @@
 # Work records
 
-Use the project's tracker, GitHub Issues by default. Ticket and Issue mean the same work record; `groundworks-ticket` is canonical and `groundworks-issue` is a compatibility alias. Ordinary changes need no ticket.
+Use the project's tracker, GitHub Issues by default. `groundworks-ticket` covers issues, including the `groundworks-issue` alias. Ordinary changes need no ticket.
 
 ## Every ticket
 
-Use three sections: **Why** describes the problem and who it affects; **Expected result** describes the outcome; **Done when** lists concrete acceptance criteria. Add **References** for canonical specifications and decisions; mapped features require their specification links. Add decisions, notes or results when useful; omit empty sections.
+Write one independently acceptable outcome in plain English unless the project chooses otherwise. Title and opening stand alone. Keep steps together unless independently deliverable.
 
-The title and opening stand alone. Use plain English unless the project chooses otherwise. One ticket covers one acceptable result; steps remain a checklist unless separately deliverable.
+- **Why** names the problem, affected people and concrete use case.
+- **Source** attributes each material expectation to a request, accepted specification clause or decision. Summarize chat decisions with decision maker and date. Separate reports, observed facts, hypotheses and proposals from commitments. Unknown intent calls for an investigation.
+- **Reproduction** for bugs gives version or revision, starting state, minimal safe input, steps or commands, actual result and frequency if intermittent. If reproduction fails, record attempts and missing conditions. A bug requires evidence of deviation.
+- **Expected result** describes observable behavior and limits. For investigations, state known facts, open questions and what would settle them.
+- **Done when** gives one independent test per line with starting state, action and exact expected result. Include relevant counterexamples, [interface parity](principles.md#human-and-agent-parity) and human checks. For example, duplicating quote Q in either interface creates a distinct ID visible in both. A denied attempt creates nothing.
 
-For large work, use [demonstrable slices and real dependencies](engineering-methods.md#shape-larger-work-and-interfaces). Keep durable exclusion reasons in existing decisions or ticket dispositions. Distinguish deferred, already delivered and rejected work.
+Add **Preserve** for important unchanged behavior, **Open decisions** for unresolved choices, **Implementation notes** when helpful and **References** for canonical links (required for mapped specs). Omit empty sections. Specs own durable rules. Tickets grant no implementation or decision authority.
 
-A spec owns durable behavior; a ticket summarizes a bounded change and links that rule. A bug needs evidence of a difference from intended behavior. Unknown intent calls for an investigation with observations and open decisions. Ticket creation does not authorize implementation or resolve decisions.
-
-For findings, distinguish defects from missing evidence/protection and identify any target-specific blocker under [release disposition](contracts.md#release-disposition). Reuse matching issues. Report-only work creates no tickets; unavailable access leaves a draft.
-
-## Local drafts and GitHub
-
-`groundworks ticket new` prepares `docs/tickets/<id>.md`; `--write` creates without overwriting. Flat frontmatter records id, type (change, bug or investigation), status (proposed, active or done), comma-separated features and optional language. Keep the id when renaming the title. Edit prose directly; `ticket check` validates structure and references. Replace placeholders before publishing. Inline Markdown links resolve relative to the ticket; completion evidence paths resolve from the project root. HTTPS links are syntactically checked, not fetched.
-
-GitHub operations require explicit invocation, authenticated `gh` and a matching repository remote. A stable marker finds open and closed issues; local tracking protects human edits. Review related issues for semantic duplicates. A process lock guards concurrent local writes. Cross-machine edits can still race; inspect the readback.
-
-Publish converts local references to immutable GitHub links; targets must match HEAD. Uncommitted completion evidence is labeled local with its content hash. Conflicts or uncertain delivery stop writes, including later retries. Reconcile the marker and tracking baseline; never force a duplicate. Local validation needs no network.
-
-## Feature work
-
-Before material implementation, keep intent and important preservation decisions in the existing issue, spec or status. For UI, identify the chosen visual reference, states and permitted changes. Resolve consequential gaps through [owner input](../../AGENTS.md#owner-input).
-
-Keep important configuration in canonical typed or validated data consumed by code. Select checks for the affected commitments, including independent counterexamples. Wire appropriate automated protection into existing CI; report absent CI or remaining human/visual acceptance. Use contracts for material obligations, incidents or dependencies, not every feature. Routine changes need neither a feature dossier nor a checklist of omitted artifacts.
-
-## Handoff issue
-
-For prototype promotion, reuse a sufficient spec, ticket, status or experiment record as the handoff. Link it from the experiment so another session can find the chosen outcome. A separate ticket is needed only when requested or useful for coordinating remaining work; tracker access is not a prerequisite.
-
-Preserve the chosen prototype/revision, authorized decisions, behavior and checks. Record migration, interfaces or security where material. Update results and remaining work. Existing decisions stand; no duplicate approval or specification is required.
+Use [demonstrable slices](engineering-methods.md#shape-larger-work-and-interfaces) for larger work. Retain reasons for deferred, delivered or rejected scope. Distinguish defects from missing protection or proof and identify [target blockers](contracts.md#release-disposition). Reuse matching tickets. Report-only work creates none. Without access, leave a draft.
 
 ## Cold-reader rule
 
-Someone outside the conversation can find the outcome, decisions, current result, evidence and next action. Record missing choices before dependent work. Source links suffice.
+Before publishing, check that someone without the conversation can locate each decision, reproduce the observation or understand its limits, derive the same tests, find current evidence and identify open choices and next steps. Verify essential links and summarize inaccessible sources safely. Exclude secrets and private data.
+
+## Local drafts and GitHub
+
+`groundworks ticket new` previews `docs/tickets/<id>.md`. `--write` creates without overwriting. Keep the id across renames. Flat frontmatter records ticket_format (2), type (change, bug or investigation), status (proposed, active or done), comma-separated features and optional language. Edit Markdown directly.
+
+`ticket check` validates structure and references offline. Inline links resolve from the ticket, completion evidence from the project root. HTTPS gets syntax checks. Replace placeholders before publication. Older tickets remain readable, updatable and finishable. First publication requires current sections.
+
+Explicit GitHub operations require authenticated `gh` and a matching remote. Creation and format 2 edits, including completion, check GitHub.com issue and PR URLs in prose and Markdown links. Review individual comments, other external sources and relevance yourself. Local links become immutable URLs matching HEAD. Uncommitted completion evidence carries a local hash.
+
+Search for semantic duplicates. A marker finds open and closed issues. Tracking protects human edits. Local locks cannot prevent cross-machine races. Inspect readback. On conflict or uncertain delivery reconcile marker and baseline before retrying.
+
+## Feature work
+
+Before material implementation, preserve intent and constraints in an issue, spec or status. Identify UI references, states and permitted changes. Resolve consequential gaps through [owner input](../../AGENTS.md#owner-input).
+
+Use canonical typed or validated configuration. Protect affected commitments in existing CI. Report missing CI and outstanding visual or human acceptance. Reserve contracts for material obligations, incidents or dependencies.
+
+## Handoff issue
+
+Link the experiment to an existing record preserving the chosen revision, decisions, behavior, checks, results, remaining work and material migration, interface or security concerns. Create a separate ticket only on request or for coordination. No duplicate approval or tracker access is required.
 
 ## Finish ticket work
 
-Commissioned ticket implementation includes closure on fulfillment unless the owner reserved it. Assess each criterion against the delivered revision and actual proof; record results and remaining gaps. References, brainstorming and assessment requests alone do not authorize tracker changes.
+Commissioned implementation includes closure unless reserved. References, brainstorming and assessments authorize no tracker changes. Record authorized criteria changes, results and gaps. Leave incomplete work open.
 
-CLI finish needs an existing commit and one passing result with evidence references per criterion. It records results before closing, reads back both and then marks local status done. The caller judges whether references prove claims; the CLI validates existence or URL syntax.
-
-Incomplete work stays open. Record authorized criteria changes explicitly; closure does not establish release, deployment, independent review or human acceptance. Read back tracker state after writing. If delivery is uncertain, reconcile it before retrying.
+CLI finish requires an existing commit and passing evidence per criterion. Judge relevance yourself. It records **Result**, closes, confirms both remotely and marks local status done. Read back writes. Closure establishes neither deployment, release, independent review nor human acceptance.

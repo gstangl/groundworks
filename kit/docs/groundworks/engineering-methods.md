@@ -1,6 +1,6 @@
 # Practical engineering methods
 
-Use the relevant section when it helps the commissioned task. These methods add neither universal stages nor new release gates.
+Use relevant methods on demand. They add no release gates.
 
 ## Diagnose a hard bug
 
@@ -12,9 +12,11 @@ Repair within authority, add a regression check at an interface that reaches the
 
 ## Test observable behavior
 
-Test through the interface whose behavior matters, using the lowest-cost surface that can catch the failure. Explain what important coverage is missing. Routine technical test placement needs no owner approval; unresolved intended behavior does.
+Use the cheapest check reaching the failure. Report coverage gaps. Resolve unsettled intent with the owner. Routine test placement needs no approval.
 
-Derive expected results from an independent example, accepted requirement or known-good result. For prices 10 and 5, an expected total of 15 is independent; recomputing the implementation's summation as the assertion is not. Avoid coupling tests to private helpers, internal call counts or copied implementation logic. Substitute external systems, time or randomness where needed; retain the meaningful behavior under test.
+For [parity](principles.md#human-and-agent-parity), run shared examples through each affected interface. Check expected results, structured errors, visibility of changes through the other interface and denied actions leaving state unchanged. Agreement alone cannot establish correctness.
+
+Derive expectations independently from examples, accepted rules or known-good results. For prices 10 and 5, assert 15. Avoid copying implementation logic or testing private helpers and call counts. Substitute external systems, time or randomness where needed, retaining meaningful behavior.
 
 For suitable behavior, work one failing case and minimal implementation at a time. Confirm failure for the intended reason. Refactor when useful within scope. A reversible text or wiring change needs its appropriate check, not a test that merely repeats the edit. While working, check risky changes only; required qualification runs once before staging and production. Existing gates remain.
 

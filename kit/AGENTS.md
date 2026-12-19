@@ -30,6 +30,7 @@ When a choice concerns verification, name each exact command and explain its cov
 
 ## When more is needed
 
+- New or changed product capabilities: apply [human and agent parity](docs/groundworks/principles.md#human-and-agent-parity) across the GUI and CLI or API.
 - Material feature decisions or a handoff: [feature work](docs/groundworks/issues.md#feature-work).
 - Specified behavior or later feature changes: prepare `groundworks context` for the feature, changed files or resumed ticket; read selected [specifications](docs/groundworks/specifications.md) and resolve omissions. Use `groundworks-spec` to author or reconstruct intent.
 - Important commitments or consequential refactoring: [contracts](docs/groundworks/contracts.md#when-a-contract-is-justified).

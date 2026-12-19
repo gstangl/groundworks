@@ -1,26 +1,32 @@
 # Principles
 
-Protect authorized intent and essential behavior as the product evolves. Resolve consequential ambiguity with its owner; code and plausible assumptions cannot supply a missing decision. Record decisions for continuation.
+Protect authorized intent and essential behavior. Resolve consequential ambiguity with the owner. Record decisions for continuation.
 
-Use the smallest process and prompt context that protect the task. Keep shared instructions short and load task-specific sources only when needed. Ordinary changes need no framework ceremony. Add tests for important obligations and observed failures; choose independent review when judgment beyond checks warrants it. [Release disposition](contracts.md#release-disposition) separates findings from permission to ship.
+Keep shared instructions and routine work lean. Load relevant sources on demand. Test important obligations and observed failures. Use independent review for judgment beyond checks. [Release disposition](contracts.md#release-disposition) separates findings from permission to ship.
+
+## Human and agent parity
+
+Make meaningful product capabilities available to people and agents. Products offering both GUI and CLI provide functional parity by default. A suitable API can serve agents where there is no CLI.
+
+Share business logic, validation, permissions, state and outcomes. Agents can perform and verify operations without browser automation using structured results, identifiers and errors. Preserve human approvals. Purely visual interactions need no command. Record intentional differences and reasons in the specification. Apply this to affected capabilities within scope.
 
 ## Starting or joining a project
 
-Start with an approved outcome, runnable preview, checks and shared UI home in the requested stack. Installation alone is not readiness. Record actual paths and commands in `AGENTS.md`; agree the release ladder when something first ships.
+Establish the approved outcome, runnable preview, checks and shared UI in the requested stack. Record paths and commands in `AGENTS.md`. Agree the release ladder before shipping.
 
-For existing software, preserve conventions and establish the relevant baseline. Adopt around the current task, without whole-app migration or retrofitting contracts everywhere. Keep existing authority and stronger gates unless their change is authorized.
+Preserve existing conventions and establish the relevant baseline. Limit adoption to current work. Changing authority or stronger gates requires authorization.
 
 Browser work follows [preview guidance](previews.md).
 
 ## Naming
 
-Technical filenames and consistent project conventions take precedence. Otherwise use English kebab-case for ordinary files/directories. Preserve runtime-required and conventional filenames. Do not mass-rename for Groundworks.
+Preserve technical filenames and project conventions. Otherwise use English kebab-case for files and directories. Avoid mass renames.
 
 ## Shared UI and speed
 
-Use one discoverable UI foundation with tokens, components, examples and relevant state/accessibility checks. Reuse the project's library; add shared variants when useful, keeping feature-specific behavior local. Proposed components remain distinguishable from supported ones.
+Reuse one discoverable UI library with tokens, components, examples and state/accessibility checks. Share reusable variants, keep feature behavior local and distinguish proposed components from supported ones.
 
-Measure affected startup, bundle or interaction behavior against the project's budget. Measure agent overhead separately, including human interruptions and rework. Instruction size and passing package tests do not establish productivity. Graph tools and extra workflow systems are optional; project instructions retain authority.
+Measure startup, bundles and interactions against project budgets. Measure agent overhead, interruptions and rework separately. Text size and passing tests cannot establish productivity. Graph and workflow tools stay optional.
 
 ## Repository cleanup
 
