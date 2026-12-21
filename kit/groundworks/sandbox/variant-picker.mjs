@@ -944,11 +944,10 @@ export function mountVariantPicker(opts){
   document.addEventListener('visibilitychange', onVisible)
   let note = null // the words copied for the chat, without Nudge
   let noteTimer = 0
-  const doneSeen = new Map() // when a done order was first shown: it leaves after a minute
   const goneKey = GONE_KEY + sessionBase(location.href, page).pathname
   let gone = new Set()
-  try { gone = new Set(JSON.parse(sessionStorage.getItem(goneKey) ?? '[]')) } catch { /* private mode */ }
-  const hide = (id)=> { gone.add(id); try { sessionStorage.setItem(goneKey, JSON.stringify([...gone].slice(-60))) } catch { /* private mode */ } }
+  try { gone = new Set(JSON.parse(localStorage.getItem(goneKey) ?? '[]')) } catch { /* private mode */ }
+  const hide = (id)=> { gone.add(id); try { localStorage.setItem(goneKey, JSON.stringify([...gone].slice(-60))) } catch { /* private mode */ } }
   const sendState = (words)=> { const p = sendSec?.querySelector('.svp__send-state'); if (p) p.textContent = words }
   const keyOf = (unitId)=> unitId.slice(unitId.lastIndexOf('/') + 1)
   /** What the steps leave open about an order, in words; empty when they say it all. */
@@ -974,11 +973,26 @@ export function mountVariantPicker(opts){
     return x.agent ? `Waiting for ${x.agent}` : 'No agent is listening'
   }
   const pickedUp = (x)=> !!x.pickedUpAt && Number.isFinite(Date.parse(x.pickedUpAt))
-  /** The orders worth showing: open ones, a done one for a minute, and the copied words. */
-  const shownOrders = ()=> {
-    const now = Date.now()
-    const list = orders.filter((x) => !gone.has(x.id) && (x.state !== 'done' || now - (doneSeen.get(x.id) ?? now) < 60000))
-    return note ? [note, ...list] : list
+  /** The orders worth showing: open ones, the copied words and, as a passing notice, the latest finished one. */
+  const shownOrders = () => {
+    const list = orders.filter((x) => !gone.has(x.id)), latest = list.filter(finished).at(-1)
+    const shown = list.filter((x) => x === latest || !finished(x))
+    return note ? [note, ...shown] : shown
+  }
+  /** A finish is news once: after ten seconds in view, or on its cross, it leaves with every earlier one, for good. */
+  const leave = () => { for (const x of orders) if (finished(x)) hide(x.id); paintChosen() }
+  let noticed = '', noticeLeft = 0, noticeTimer = 0
+  // Moving over the drawer or focusing in it starts the seconds anew. `:hover` would stick once the pointer enters a frame.
+  for (const type of ['pointermove', 'focusin']) sentSec?.addEventListener(type, () => { noticeLeft = 10 })
+  const watchNotice = () => {
+    const latest = shownOrders().filter((x) => x.state !== 'copied' && finished(x)).at(-1)?.id ?? ''
+    if (latest === noticed) return
+    noticed = latest; noticeLeft = 10; clearInterval(noticeTimer)
+    // Seconds count only while it can be read: not in a background tab or behind a choice.
+    if (latest) noticeTimer = window.setInterval(() => {
+      if (document.hidden || !sentSec || sentSec.hidden) return
+      if (--noticeLeft <= 0) leave()
+    }, 1000)
   }
   const roundReady = ({ round })=> ready != null && !unfinished(round)
   const captured = ({ keys })=> keys.filter(key => pictures.has(key)).length
@@ -1011,6 +1025,7 @@ export function mountVariantPicker(opts){
   let paintedOrders = ''
   const paintSent = ()=> {
     if (!sentSec) return
+    watchNotice()
     const list = shownOrders()
     const show = list.length > 0 && !chosen.length
     sentSec.hidden = !show
@@ -1122,11 +1137,9 @@ export function mountVariantPicker(opts){
     thread = r.thread ?? null
     agentWake = r.wake ?? null
     source = r.source
-    const now = Date.now()
     orders = (r.nudges ?? []).filter(x => x.intent && x.units?.length &&
       x.units.every(u => typeof u.id === 'string' && u.id === sandboxId(sandbox, keyOf(u.id))))
     paintReach()
-    for (const x of orders) if (x.state === 'done' && !doneSeen.has(x.id)) doneSeen.set(x.id, x.resolvedAt && now - Date.parse(x.resolvedAt) > 60000 ? 0 : now)
     paintChosen()
   }
   document.addEventListener('groundworks-nudge:status', onStatus)
@@ -1158,7 +1171,6 @@ export function mountVariantPicker(opts){
     document.dispatchEvent(new CustomEvent('groundworks-nudge:status-request'))
   }
   document.addEventListener('groundworks-nudge:withdrawn', onWithdrawn)
-  const sentTimer = setInterval(() => { if (orders.some((x) => x.state === 'done')) paintChosen() }, 15000)
   // What the page shows right now, always in the DOM (its row may stand in another round): every Nudge on it names it.
   const paintNow = ()=> {
     if (!nowEl) return
@@ -1475,7 +1487,7 @@ export function mountVariantPicker(opts){
     const edit = t.closest('[data-svp-edit]')
     if (edit) { editOrder(edit.dataset.svpEdit); return }
     const away = t.closest('[data-svp-gone]')
-    if (away) { const id = away.dataset.svpGone; if (id === 'copied') note = null; else hide(id); paintChosen(); return }
+    if (away) { const id = away.dataset.svpGone; if (id === 'copied') note = null; else if (orders.some((x) => x.id === id && finished(x))) { leave(); return } else hide(id); paintChosen(); return }
     const give = t.closest('[data-nudge-send]')
     if (give) { offerSend(give); return }
     if (t.closest('[data-svp-info]')) { openPanel(); return }
@@ -1888,14 +1900,14 @@ export function mountVariantPicker(opts){
     pictureProbes.clear()
     closeOlder()
     removeEventListener('popstate', onPop); removeEventListener('keydown', onKey, true)
-    clearInterval(sentTimer); clearTimeout(noteTimer)
+    clearTimeout(noteTimer)
     document.removeEventListener('groundworks-nudge:status', onStatus); document.removeEventListener('groundworks-nudge:withdrawn', onWithdrawn)
     for (const type of [...ISOLATED, ...SCROLL]) removeEventListener(type, shield, true)
     removeEventListener('blur', forget); removeEventListener('pointermove', moveResize, true); removeEventListener('resize', onResize)
     resize = null
     watch.disconnect(); clearTimeout(roomTimer); for (const type of SETTLE) removeEventListener(type, soon, true); giveBack()
     for (const [note, nodes] of adopted) if (note.isConnected) note.append(...nodes)
-    noteWatch.disconnect(); readyWatch.disconnect(); detailSize?.disconnect(); clearInterval(askTimer); clearTimeout(asked); document.removeEventListener('visibilitychange', onVisible); cancelAnimationFrame(noteFrame); sheetRo.disconnect(); root.removeEventListener('change', onPanelChange)
+    noteWatch.disconnect(); readyWatch.disconnect(); detailSize?.disconnect(); clearInterval(askTimer); clearInterval(noticeTimer); clearTimeout(asked); document.removeEventListener('visibilitychange', onVisible); cancelAnimationFrame(noteFrame); sheetRo.disconnect(); root.removeEventListener('change', onPanelChange)
     segSize?.disconnect(); root.remove()
     docEl.classList.remove('svp-docked', 'svp-resizing'); docEl.style.removeProperty('--svp-w'); docEl.removeAttribute('data-nudge-chrome')
     // A picker that was already replaced leaves the current one's guard and announcement alone.

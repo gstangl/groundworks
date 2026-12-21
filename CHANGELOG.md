@@ -4,6 +4,10 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.5.1
+
+- A finished sandbox order is now a passing notice: only the latest one shows, and it leaves after ten seconds in view or when you close it. Before, finished orders piled up in the side bar and came back with every reload, most visibly over a private Tailscale link. Open orders stay as they were.
+
 ## 1.5.0
 
 - A sandbox order is changed by its own words: they are underlined with dashes when you point at them, and a click pulls the order back for editing. The separate Change button is gone.
