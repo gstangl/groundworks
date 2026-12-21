@@ -1,6 +1,6 @@
 # Local previews
 
-Use `groundworks-portless` for implementation and supported web/sandbox previews. Preserve explicit alternatives, including `groundworks.portless: false`, with a checked worktree-to-URL mapping. Otherwise Portless is binding; report its failing command/error and repair before direct serving, or obtain missing authority through owner input.
+Use `groundworks-portless`. Preserve authorized alternatives like `groundworks.portless: false`, with a checked worktree-to-URL mapping. Report the failing Portless command and error. Repair or obtain authority before switching.
 
 ## Installation and first use
 
@@ -14,6 +14,10 @@ groundworks doctor --repair portless --write --json
 Repair plans without `--write`. Installation pins a dev dependency, disables lifecycle scripts and verifies the executable. It does not start the proxy, rewrite scripts or configure trust. Follow `INSTALL.md`; package installation and init/adopt alone do not install companions.
 
 Configure the proxy under existing machine authority. HTTPS may require certificate trust. The helper requires a responsive proxy in `PORTLESS_STATE_DIR` or `~/.portless` before startup, refuses automatic restart, uses loopback `.localhost`, disables hosts synchronization and rejects bypass/LAN/public sharing. Isolated tests use separate proxy state and unprivileged HTTP. Check host/origin, OAuth and backend settings before claiming application correctness.
+
+## Private sandbox handoff
+
+Tailscale sandbox previews include Nudge. Use the configured service or follow the package README.
 
 ## Working in parallel
 

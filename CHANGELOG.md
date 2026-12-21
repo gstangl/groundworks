@@ -4,6 +4,11 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.4.0
+
+- Private Tailscale sandbox previews now connect to the host's Nudge watcher by default. From another device signed in as the same user, select variants, send feedback, follow orders and withdraw an open choice without installing a browser extension there.
+- The [private sandbox guide](README.md#private-sandbox-handoff) covers setup and stopping. Local launches stay local. No migration is required.
+
 ## 1.3.0
 
 - Orders in the sandbox side bar show their progress from the moment you send them: Sent, Picked up, Next round and Ready, or Sent, Picked up and Done for a final choice or rejection. The round's step fills with its captured previews. The `Nudge #<n>` pill now opens the card in place of the icon, and the card's remaining icons are gone. The connection line reads `Agent: <name>` beside a coloured dot.
