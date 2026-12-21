@@ -4,6 +4,10 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.3.0
+
+- Orders in the sandbox side bar show their progress from the moment you send them: Sent, Picked up, Next round and Ready, or Sent, Picked up and Done for a final choice or rejection. The round's step fills with its captured previews. The `Nudge #<n>` pill now opens the card in place of the icon, and the card's remaining icons are gone. The connection line reads `Agent: <name>` beside a coloured dot.
+
 ## 1.2.0
 
 - The sandbox side bar shows how far an order has come. A check beside the order confirms that the agent picked it up; its tooltip names the agent and the time, and the check stays when the connection drops. A round linked to an order fills one segment per captured preview and says when previews are captured, awaiting verification or ready.
