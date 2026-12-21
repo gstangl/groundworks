@@ -52,11 +52,11 @@ Explanations belong in `panel`: `title`, `text`, five `points` maximum, and `con
 
 ## Connect Nudge
 
-The Nudge Bridge is the standard delivery path for interactive Groundworks sandboxing. Invoking the sandbox skill opts in this session. Follow [Nudge's setup and watcher guide](https://github.com/gstangl/nudge-extension/blob/main/agent/NUDGE-SKILL.md#arm-the-session) before building. Arm with the sandbox title and worktree. Verify ownership of the preview route; renew expired watchers. Preserve existing prompts. Report unavailability and continue. Missing components follow Nudge's installation consent.
+Invoking the sandbox skill opts into Nudge. Follow [Nudge's setup and watcher guide](https://github.com/gstangl/nudge-extension/blob/main/agent/NUDGE-SKILL.md#arm-the-session) before building. Arm with the sandbox title and worktree. Verify ownership of the preview route; renew expired watchers. Preserve existing prompts. Report unavailability and continue. Missing components follow Nudge's installation consent.
 
 ## Choosing for the agent
 
-Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The orange drawer shows dispatch, sandbox and preview host, durable Nudge ID and toolbar number. "Change" withdraws an open order. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
+Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The drawer shows dispatch, pickup and resolution; a pill copies `Nudge #<n>` for the chat. Expand the destination for details. T3 input requests link to the thread. "Change" withdraws an open order. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
 
 In the first agent-client update, name the sandbox title, stable `sbx:<id>`, durable order ID and source preview URL. For another round, append with `sandbox round --nudge <durable-id>` when variants are planned. The drawer follows that round’s preview image count and readiness. Read the durable ID with `groundworks-nudge show`; toolbar numbers can be reused.
 

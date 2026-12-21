@@ -4,6 +4,13 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.2.0
+
+- The sandbox side bar shows how far an order has come. A check beside the order confirms that the agent picked it up; its tooltip names the agent and the time, and the check stays when the connection drops. A round linked to an order fills one segment per captured preview and says when previews are captured, awaiting verification or ready.
+- Each order carries a `Nudge #<n>` pill. A click copies that text, so you can name the order in the agent's chat without opening its change action.
+- The connection line at the foot marks its state with a coloured glyph: connected, waiting for the next turn, registering, unreachable or off. Expanding it lists connection, agent and delivery first, then the sandbox ID, preview address and order IDs.
+- With Groundworks Nudge 1.0.0-beta.12 and a scoped T3 Code watcher, an order can also show that thread's activity, ask for input and link to the thread. The link is separate from the change action and never withdraws the order. Other agents and editors work as before.
+
 ## 1.1.0
 
 - New tickets use format 2. Link material requirements to their sources and give concrete acceptance examples. Bug reports include steps to reproduce the problem or explain what prevented reproduction. Use the optional Preserve section for behavior that must stay unchanged.
