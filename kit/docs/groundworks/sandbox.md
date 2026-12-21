@@ -46,7 +46,9 @@ mountVariantPicker({ ...fromSession(session, 'current-page.html'),
 
 The dark bar moves full-width fixed layers aside. `destroy()` restores the page.
 
-Explanations belong in `panel`: `title`, `text`, five `points` maximum, and `controls`: `select` (`options`, `value`, `onChange`), `button` (`onClick`) or `copy` (`text()`). `refreshPanel()` updates it. Legacy `sandboxNote()` content moves into the sheet. The bar shows and copies the current ID with any panel.
+On phones and under 760 px it is a dark top bar: arrows step, the menu holds the rest. Designs get own viewports; capture with `--width 390`.
+
+Explanations belong in `panel`: `title`, `text`, five `points` maximum, and `controls`: `select` (`options`, `value`, `onChange`), `button` (`onClick`) or `copy` (`text()`). `refreshPanel()` updates it. Legacy `sandboxNote()` content moves into the sheet. The bar shows and copies the current ID.
 
 `onSelect(key)` repaints same-page variants; others open in a stage frame. Address and history follow. `sandbox:stage` lets pages pause. Keep `*.picker.mjs` `blocking="render"` in `<head>`, separate from experiment imports. Starter shells stage variants with `frameHost: true`; `false` keeps the opened page native.
 
@@ -56,9 +58,9 @@ Invoking the sandbox skill opts into Nudge. Follow [Nudge's setup and watcher gu
 
 ## Choosing for the agent
 
-Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The drawer shows each order's progress; a pill copies `Nudge #<n>` for the chat. Expand the destination for details. T3 input requests link to the thread. Pressing an open order's text withdraws it. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
+Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The drawer shows each order's progress; a pill copies `Nudge #<n>` for the chat. Pressing an open order's text withdraws it. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
 
-In the first agent-client update, name the sandbox title, stable `sbx:<id>`, durable order ID and source preview URL. For another round, append with `sandbox round --nudge <durable-id>` when variants are planned. The drawer follows that round’s preview image count and readiness. Read the durable ID with `groundworks-nudge show`; toolbar numbers can be reused.
+In the first agent-client update, name the sandbox title, stable `sbx:<id>`, durable order ID and source preview URL. For another round, append with `sandbox round --nudge <durable-id>` when variants are planned. Read the durable ID with `groundworks-nudge show`; toolbar numbers can be reused.
 
 Titles never change the session's `id`. Resolve a pasted `sbx:` ID within the matching worktree by `id`, else folder, then variant key. Ask on none or several.
 
@@ -68,7 +70,7 @@ Titles never change the session's `id`. Resolve a pasted `sbx:` ID within the ma
 
 Use `groundworks-portless` as the binding default unless an explicit alternative is authorized. On failure, report exact command and error, repair or use owner input before direct serving. Never fall back silently. Select the static server port with `PORT` or `--port`.
 
-Capture actual states as `public/variants/<key>.webp`:
+Capture states as `public/variants/<key>.webp`:
 
 ```sh
 node groundworks/sandbox/capture.mjs <preview-url> sandbox/navigation/public/variants

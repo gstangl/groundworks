@@ -29,6 +29,10 @@ function ensureFonts() {
  * opened is the page itself, so tools that run in the top frame only (Nudge) keep working there; `frameHost` shells
  * show every variant on the stage and never run the experiment themselves.
  *
+ * ON A PHONE there is no room beside the result. The bar is one dark line on top that names the variant and steps
+ * through its round; everything else stands behind its menu button, over the whole window. The result always shows on
+ * the stage there, so a mobile design has a viewport of its own.
+ *
  * Inside a frame (the stage) and on `?svp=off` (the thumbnail capture) there is no bar; the variants are still
  * announced, and a framed page reports its panel to the bar and answers its controls and reset.
  */
@@ -130,6 +134,10 @@ const W = 480
 const RAIL = 64
 const MIN_W = 300
 const FOLD_AT = 200
+/** Where a side bar leaves no room for the result: a phone, upright or on its side, or a window as narrow as one. There
+ *  the bar is a dark top bar with everything else behind it, and the result gets a viewport of its own below. */
+export const PHONE = '(max-width: 759px), (max-height: 500px) and (pointer: coarse)'
+const TOP = 'calc(52px + env(safe-area-inset-top, 0px))'
 const maxW = ()=> Math.max(MIN_W, Math.min(820, Math.round(innerWidth * 0.6)))
 const clampW = w=> Math.round(Math.min(maxW(), Math.max(MIN_W, w)))
 const CHOSEN_KEY = 'sandbox-variant-picker:chosen:'
@@ -144,13 +152,13 @@ const STYLE = `
 .svp[data-folded] .svp__diagnostic { padding: 10px 4px; font-size: 10px; overflow-wrap: anywhere; }
 /* The stage: a variant that cannot repaint in place opens in a frame beside the bar, so the bar never reloads; the
    page's own result steps out of sight meanwhile. A frame still loading stays hidden; the one asked for last shows. */
-.svp-host { position: fixed; top: 0; bottom: 0; left: var(--svp-w, ${W}px); width: calc(100% - var(--svp-w, ${W}px)); height: 100%; border: 0;
+.svp-host { position: fixed; top: var(--svp-h, 0px); left: var(--svp-w, ${W}px); width: calc(100% - var(--svp-w, ${W}px)); height: calc(100% - var(--svp-h, 0px)); border: 0;
   margin: 0; padding: 0; background: white; z-index: 2147481000; visibility: hidden; transition: left 260ms cubic-bezier(.2,0,0,1), width 260ms cubic-bezier(.2,0,0,1); }
 .svp-host[data-on] { visibility: visible; }
 html.svp-hosting body > :not(.svp):not(.svp-host):not(.svp-menu) { display: none !important; }
 html.svp-hosting, html.svp-hosting body { overflow: hidden !important; }
 html.svp-resizing .svp-host { pointer-events: none; transition: none; }
-html[data-svp-loading]::after { content: ''; position: fixed; z-index: 2147482001; top: 0; left: var(--svp-w, ${W}px); right: 0; height: 2px;
+html[data-svp-loading]::after { content: ''; position: fixed; z-index: 2147482001; top: var(--svp-h, 0px); left: var(--svp-w, ${W}px); right: 0; height: 2px;
   background: linear-gradient(90deg, transparent, var(--groundworks-sandbox-accent-on-midnight, #D67866) 40%, var(--groundworks-sandbox-accent-on-midnight, #D67866) 60%, transparent);
   background-size: 50% 100%; background-repeat: no-repeat; animation: svp-load 1.1s linear infinite; }
 @keyframes svp-load { from { background-position: -50% 0; } to { background-position: 150% 0; } }
@@ -450,7 +458,61 @@ html.svp-resizing, html.svp-resizing * { user-select: none; cursor: col-resize !
 .svp[data-folded] .svp__info:not([hidden]) { display: grid; place-items: center; flex: none; width: 36px; height: 30px; margin: 0 auto 8px; border-radius: 8px; color: var(--svp-ink-2); }
 .svp[data-folded] .svp__info:hover { background: color-mix(in srgb, var(--svp-ink) 9%, transparent); color: var(--svp-ink); }
 .svp[data-folded] .svp__panel { display: none; }
-@media print { .svp, .svp-menu, .svp-host { display: none !important; } html.svp-docked { padding-left: 0 !important; } }
+/* nothing can point: the boxes that choose are always there */
+@media (hover: none) { .svp .svp__sel { opacity: 1; } .svp .svp__fold:hover { background: none; } }
+/* A phone: the bar lies on top, one line high. It names the variant and steps through its round; the button opens
+   everything else over the whole window. There the sections stand in one column, none over another, sized for fingers.
+   Fields have 16 px type, because iOS zooms into smaller ones. */
+.svp__top, .svp .svp__alone { display: none; }
+html.svp-phone { padding-left: 0 !important; transition: none; }
+html.svp-phone:not(.svp-hosting) { padding-top: var(--svp-h) !important; }
+html.svp-phone .svp-host { transition: none; }
+html.svp-open .svp-host[data-on] { visibility: hidden; }
+.svp[data-phone] { --svp-hint-h: 48px; right: 0; bottom: auto; width: auto; height: var(--svp-h); border: 0; transition: none; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
+.svp[data-phone][data-open] { bottom: var(--svp-kb, 0px); height: auto; }
+.svp[data-phone]:not([data-open]) > :not(.svp__head) { display: none; }
+.svp[data-phone] .svp__edge, .svp[data-phone] .svp__info { display: none; }
+.svp[data-phone] .svp__head { height: var(--svp-h); gap: 0; border-bottom: 1px solid var(--svp-bg-2);
+  padding: env(safe-area-inset-top, 0px) calc(4px + env(safe-area-inset-right, 0px)) 0 calc(4px + env(safe-area-inset-left, 0px)); }
+.svp[data-phone] .svp__who { padding-left: 10px; }
+.svp[data-phone]:not([data-open]) .svp__top { display: flex; align-items: center; flex: 1; min-width: 0; }
+.svp[data-phone]:not([data-open]) .svp__top ~ .svp__who { display: none; }
+.svp[data-phone] .svp__fold, .svp .svp__step-to { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 10px; color: var(--svp-ink-2); }
+.svp .svp__step-to:disabled { opacity: .3; cursor: default; }
+.svp .svp__cur { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 9px; padding: 0 4px; border-radius: 10px; text-align: left; }
+.svp__cur .svp__key { background: var(--svp-ink); color: var(--svp-bg); }
+.svp__cur-text { display: grid; min-width: 0; line-height: 1.25; }
+.svp__cur-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.svp__cur-text b { font-size: 14px; font-weight: 560; }
+.svp__cur-text small { font-size: 11px; color: var(--svp-ink-3); }
+.svp[data-phone]:not([data-open])[data-choosing] .svp__fold::after { content: ''; position: absolute; top: 9px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--svp-pick); }
+.svp[data-phone] .svp__rounds { padding: 10px 14px 0; overflow-x: auto; scrollbar-width: none; }
+.svp[data-phone] .svp__seg { max-width: none; height: 40px; }
+.svp[data-phone] .svp__opt { padding: 0 13px; font-size: 14px; }
+.svp[data-phone] .svp__opt + .svp__opt::before { top: 10px; bottom: 10px; }
+.svp[data-phone] .svp__about { font-size: 13px; }
+.svp[data-phone] .svp__list { padding-bottom: 8px; overscroll-behavior: contain; }
+.svp[data-phone] .svp__name { font-size: 15px; }
+.svp[data-phone] .svp__desc { font-size: 13px; }
+.svp[data-phone] .svp__sel { opacity: 1; width: 26px; height: 26px; }
+.svp[data-phone] .svp__sel::before { content: ''; position: absolute; inset: -9px; }
+.svp[data-phone] :is(.svp__panel, .svp__send, .svp__sent) { position: relative; inset: auto; flex: none; max-height: 55%; animation: none; }
+.svp[data-phone][data-selecting] .svp__foot { display: none; }
+.svp[data-phone] :is(.svp__send-text, .svp-pn__select select) { font-size: 16px; }
+.svp[data-phone] .svp-pn__select select { height: 44px; }
+.svp[data-phone] .svp-pn__select svg { top: 15px; }
+.svp[data-phone] :is(.svp__send-go, .svp__send-alt, .svp-pn__btn) { height: 44px; font-size: 14px; }
+.svp[data-phone] :is(.svp__home, .svp__reset, .svp__alone, .svp__send-clear) { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; }
+.svp[data-phone] .svp__send-clear[hidden] { display: none; }
+.svp[data-phone] .svp__send-chip button { width: 32px; height: 32px; }
+.svp[data-phone] .svp-sh__fold { width: 44px; height: 44px; margin: -6px -10px -6px 0; }
+.svp[data-phone] .svp__foot { padding: 2px 18px; }
+.svp .svp__alone { gap: 6px; text-decoration: none; color: var(--svp-ink-2); }
+/* while the wish for the agent is written, the keyboard takes half the screen: only the drawer stays */
+.svp[data-phone]:has(.svp__send:focus-within) > :not(.svp__head):not(.svp__send):not(.svp__recovery) { display: none; }
+.svp[data-phone]:has(.svp__send:focus-within) .svp__send { flex: 1; align-content: start; max-height: none; }
+.svp-menu { max-width: min(380px, calc(100vw - 16px)); }
+@media print { .svp, .svp-menu, .svp-host { display: none !important; } html.svp-docked { padding-left: 0 !important; padding-top: 0 !important; } }
 `
 
 export const MAX_POINTS = 5
@@ -601,6 +663,8 @@ export function mountVariantPicker(opts){
 
   const label = `Sandbox${opts.session ? ` ${opts.session}` : ''}${bare ? ', not part of the result' : ': variants, not part of the result'}`
   const reset = o.onReset ? `<button class="svp__reset" type="button" data-svp-reset>${ic('rotate-ccw', 13)} ${esc(opts.resetLabel ?? 'Reset example')}</button>` : ''
+  // On a phone the result can also be opened by itself: the whole screen, as the browser gives it to any page.
+  const alone = `<a class="svp__alone" target="_blank" rel="noopener">Open without the bar ↗</a>`
   const homeLink = `<a class="svp__home" href="${esc(home)}">${ic('layers', 13)} All sessions</a>`
 
   const root = document.createElement('aside')
@@ -608,6 +672,11 @@ export function mountVariantPicker(opts){
   root.setAttribute('aria-label', label)
   root.innerHTML = `
     <header class="svp__head">
+      ${bare ? '' : `<div class="svp__top">
+        <button class="svp__step-to" type="button" data-svp-step="-1" aria-label="Previous variant">${ic('chevron-left', 20)}</button>
+        <button class="svp__cur" type="button" data-svp-open aria-expanded="false"><span class="svp__key" aria-hidden="true"></span><span class="svp__cur-text"><b></b><small></small></span></button>
+        <button class="svp__step-to" type="button" data-svp-step="1" aria-label="Next variant">${ic('chevron-right', 20)}</button>
+      </div>`}
       <div class="svp__who">
         <span class="svp__name-line"><span class="svp__kind">Sandbox</span>${opts.session ? `<span class="svp__session">${esc(opts.session)}</span>` : ''}${opts.agent ? `<span class="svp__agent">${esc(opts.agent)}</span>` : ''}</span>
         ${sandbox ? `<button class="svp__id" type="button" data-svp-copy-id>${ic('copy', 12)}<span></span></button><span class="svp-sr" data-svp-copy-status role="status"></span>` : ''}
@@ -619,7 +688,7 @@ export function mountVariantPicker(opts){
       : `${strip ? '<div class="svp__rounds"><div class="svp__seg" role="tablist" aria-label="Rounds"><span class="svp__glide" aria-hidden="true"></span></div></div>' : ''}
     <p class="svp__about"></p>
     <div class="svp__list" aria-label="${esc(opts.title ?? 'Variants')}"></div>
-    <div class="svp__foot">${homeLink}${reset}</div>`}
+    <div class="svp__foot">${homeLink}${reset}${alone}</div>`}
     <section class="svp__panel" aria-label="Variant explanation and controls" tabindex="-1" hidden></section>
     ${bare ? '' : `<section class="svp__send" data-nudge-scope aria-label="Give the choice to the agent" hidden>
       <div class="svp__send-head"><span class="svp__send-n"></span><button class="svp__send-clear" type="button" data-svp-clear>Clear choice</button></div>
@@ -645,14 +714,32 @@ export function mountVariantPicker(opts){
     <button class="svp__info" type="button" data-svp-info hidden aria-label="Open the variant explanation" title="Explanation">${ic('info', 16)}</button>
     <nav class="svp__rail" aria-label="${bare ? 'Sandbox' : 'Variants of the round'}"></nav>
     <div class="svp__edge" role="separator" aria-orientation="vertical" aria-label="Sandbox bar width" aria-valuemin="${MIN_W}" tabindex="0" title="Drag to resize · Double-click to reset"><span class="svp__edge-line"></span></div>`
-  // Folded or open: remembered for the origin; a bar without variants and a narrow window start folded. Set before the
-  // bar is in the page, so a folded bar does not unfold and fold again on load.
+  // A page without a viewport is laid out 980 px wide on a phone, bar included; the bar brings the usual one.
+  let viewport = null
+  if (!document.querySelector('meta[name="viewport"]')) {
+    viewport = document.createElement('meta'); viewport.name = 'viewport'; viewport.content = 'width=device-width, initial-scale=1'
+    document.head.append(viewport)
+  }
+  const phoneMedia = matchMedia(PHONE)
+  let phone = phoneMedia.matches
+  /** On a phone: whether everything behind the top bar is open. Never remembered; the result comes first. */
+  let open = false
+  // Folded or open: remembered for the origin; a bar without variants starts folded. Set before the bar is in the page,
+  // so a folded bar does not unfold and fold again on load.
   const foldKey = bare ? `${FOLD_KEY}:bare` : FOLD_KEY
   const stored = (() => { try { return localStorage.getItem(foldKey) } catch { return null } })()
-  let folded = stored === null ? bare || innerWidth < 760 : stored === '1'
-  let width = clampW(Number((() => { try { return localStorage.getItem(WIDTH_KEY) } catch { return null } })()) || W)
-  root.toggleAttribute('data-folded', folded)
-  docEl.style.setProperty('--svp-w', `${folded ? RAIL : clampW(width)}px`)
+  let folded = stored === null ? bare : stored === '1'
+  // The preferred width, clamped only where it is shown: a bar that starts on a phone keeps it for a wide window.
+  let width = Number((() => { try { return localStorage.getItem(WIDTH_KEY) } catch { return null } })()) || W
+  /** Where the bar stands and how much it takes from the page. */
+  const place = ()=> {
+    root.toggleAttribute('data-phone', phone); root.toggleAttribute('data-open', phone && open)
+    root.toggleAttribute('data-folded', !phone && folded)
+    docEl.classList.toggle('svp-phone', phone); docEl.classList.toggle('svp-open', phone && open)
+    docEl.style.setProperty('--svp-w', `${phone ? 0 : folded ? RAIL : clampW(width)}px`)
+    if (phone) docEl.style.setProperty('--svp-h', TOP); else docEl.style.removeProperty('--svp-h')
+  }
+  place()
   document.body.appendChild(root)
   const dev = import.meta.env?.DEV ?? document.documentElement.dataset.sandboxDev === 'true'
   const hint = document.createElement('div'); hint.className = 'svp__diagnostic'; hint.setAttribute('role', 'status')
@@ -688,7 +775,8 @@ export function mountVariantPicker(opts){
   // beside the bar, so the bar and this page never load again. `frameHost` shells show every variant there and never
   // run the experiment themselves. The last few frames stay warm for going back. ──
   const always = Boolean(o.frameHost && !o.onSelect && variants.length)
-  const MAX_STAGES = 4
+  // A phone has less memory for pages kept warm.
+  const maxStages = ()=> phone ? 3 : 4
   let stages = [], onStage = null
   /** The frame asked for last, shown or still loading; empty while the page itself shows. */
   let wanted = ''
@@ -761,8 +849,20 @@ export function mountVariantPicker(opts){
   }
   const idButton = root.querySelector('[data-svp-copy-id]')
   const idStatus = root.querySelector('[data-svp-copy-status]')
+  // The phone's top bar: the variant on screen, its place in the round, and the way to its neighbours.
+  const neighbour = (dir)=> byKey(stepRound(inRound(curRound).map((v) => v.key), current, dir))
+  const paintTop = ()=> {
+    const v = byKey(current), top = root.querySelector('.svp__top')
+    if (!v || !top) return
+    const keys = inRound(curRound).map((x) => x.key)
+    top.querySelector('.svp__key').textContent = v.key
+    top.querySelector('b').textContent = v.name
+    top.querySelector('small').textContent = `Round ${curRound} · ${keys.indexOf(v.key) + 1} of ${keys.length}`
+    top.querySelectorAll('[data-svp-step]').forEach((b) => { b.disabled = !neighbour(Number(b.dataset.svpStep)) })
+    root.querySelector('.svp__alone').href = stageUrl(v)
+  }
   const mark = ()=> {
-    paintNow()
+    paintNow(); paintTop()
     if (idButton) {
       const id = sandboxId(sandbox, current)
       if (idButton.dataset.svpCopyId !== id) {
@@ -791,15 +891,37 @@ export function mountVariantPicker(opts){
 
   // ── folded or open ──
   const applyFold = ()=> {
-    root.toggleAttribute('data-folded', folded)
+    place()
     edge.setAttribute('aria-valuemax', String(maxW())); edge.setAttribute('aria-valuenow', String(clampW(width)))
-    docEl.style.setProperty('--svp-w', `${folded ? RAIL : clampW(width)}px`)
     const b = root.querySelector('[data-svp-fold]')
+    if (phone) {
+      b.innerHTML = ic(open ? 'x' : 'menu', 20)
+      b.setAttribute('aria-label', open ? 'Close the sandbox menu' : 'Open the sandbox menu')
+      b.setAttribute('aria-expanded', String(open)); b.title = ''
+      return
+    }
     b.innerHTML = ic(folded ? 'panel-left-open' : 'panel-left-close', 16)
     b.setAttribute('aria-label', folded ? 'Expand the sandbox bar' : 'Collapse the sandbox bar')
     b.setAttribute('aria-expanded', String(!folded))
     b.title = folded ? 'Expand' : 'Collapse'
   }
+  const setOpen = (on)=> {
+    if (!phone || open === on) return
+    const inside = root.contains(document.activeElement)
+    if (!on) { closeOlder(); disclose(false) }
+    open = on
+    applyFold(); fitKeyboard(); glide()
+    if (inside) root.querySelector('[data-svp-fold]').focus({ preventScroll: true })
+    if (on) list?.querySelector('[data-current]')?.scrollIntoView?.({ block: 'nearest' })
+  }
+  // The on-screen keyboard lies over the window without making it smaller; the open menu ends above it.
+  const fitKeyboard = ()=> {
+    const v = window.visualViewport
+    const covered = phone && open && v && v.scale === 1 ? Math.round(docEl.clientHeight - v.height - v.offsetTop) : 0
+    if (covered > 80) root.style.setProperty('--svp-kb', `${covered}px`); else root.style.removeProperty('--svp-kb')
+  }
+  window.visualViewport?.addEventListener('resize', fitKeyboard)
+  window.visualViewport?.addEventListener('scroll', fitKeyboard)
 
 
   // ── the choice: drafts chosen across rounds, given to the agent through Groundworks Nudge ──
@@ -1186,7 +1308,8 @@ export function mountVariantPicker(opts){
   const panelSec = root.querySelector('.svp__panel')
   const infoBtn = root.querySelector('[data-svp-info]')
   let panelNow
-  let sheetOpen = carried?.sheetOpen ?? true
+  // A phone's menu shows the variants first; the explanation waits as one line below them.
+  let sheetOpen = carried?.sheetOpen ?? !phone
   const warned = new Set()
   const warnOnce = (message)=> { if (!warned.has(message)) { warned.add(message); console.warn(message) } }
   const panelFor = (key)=> {
@@ -1290,11 +1413,11 @@ export function mountVariantPicker(opts){
     c.kind === 'select' ? { ...c, onChange: (value)=> tellStage(st, { svp: 'control', i, value }) }
       : c.kind === 'button' ? { ...c, onClick: ()=> tellStage(st, { svp: 'control', i }) }
         : { kind: 'copy', label: c.label, text: ()=> c.text }) })
-  const stageUrl = (v)=> { const u = new URL(href(v), location.href); u.searchParams.set('svp', 'off'); u.searchParams.delete('compare'); return u.href }
+  const stageUrl = (v)=> { const u = new URL(v.key ? href(v) : homeAddress, location.href); u.searchParams.set('svp', 'off'); u.searchParams.delete('compare'); return u.href }
   /** The most recent first; the oldest frames beyond the warm few leave, never the one shown or asked for. */
   const trim = ()=> {
-    const keep = stages.slice(0, MAX_STAGES)
-    for (const x of stages.slice(MAX_STAGES)) if (x === onStage || x.url === wanted) keep.push(x); else x.el.remove()
+    const keep = stages.slice(0, maxStages())
+    for (const x of stages.slice(maxStages())) if (x === onStage || x.url === wanted) keep.push(x); else x.el.remove()
     stages = keep
   }
   const showStage = (st)=> {
@@ -1348,7 +1471,7 @@ export function mountVariantPicker(opts){
       if (destroyed || document.hidden || docEl.hasAttribute('data-svp-loading')) return
       const vs = inRound(curRound)
       const next = vs[vs.findIndex((v) => v.key === current) + 1]
-      if (!next || soft(next) || (onPage(next, page) && next.key === homeKey)) return
+      if (!next || !phone && (soft(next) || (onPage(next, page) && next.key === homeKey))) return
       frameFor(next)
     }, 1200)
   }
@@ -1364,7 +1487,10 @@ export function mountVariantPicker(opts){
   }
   addEventListener('message', onStageMessage)
   /** What shows beside the bar becomes this variant: in place, the page itself, or a frame on the stage. */
+  // On a phone that is always a frame: only a viewport of its own below the top bar gives the result true `100dvh`,
+  // media queries, sticky and fixed layers.
   const show = (v)=> {
+    if (phone) { toStage(v); return }
     if (soft(v)) { leaveStage(); homeKey = v.key; o.onSelect(v.key); return }
     if (onPage(v, page) && v.key === homeKey) { leaveStage(); return }
     toStage(v)
@@ -1396,6 +1522,23 @@ export function mountVariantPicker(opts){
     become(k)
   }
   addEventListener('popstate', onPop)
+
+  /** What a phone frames: the variant on screen, or the page itself where a sandbox has no variants. */
+  const framed = ()=> byKey(current) ?? (bare ? { key: '', name: opts.session ?? 'Sandbox' } : undefined)
+  // Turned, unfolded or resized across the border: the bar moves, the variant stays.
+  const onPhone = ()=> {
+    if (phone === phoneMedia.matches) return
+    closeOlder(); disclose(false)
+    phone = phoneMedia.matches; open = false
+    applyFold(); fitKeyboard()
+    if (phone) { giveBack(); if (framed()) toStage(framed()) }
+    else {
+      if (!always && current === homeKey) leaveStage(); else if (byKey(current)) show(byKey(current))
+      soon()
+    }
+    paintPanel(); glide()
+  }
+  phoneMedia.addEventListener('change', onPhone)
 
   const resetAll = ()=> { if (onStage) tellStage(onStage, { svp: 'reset' }); else o.onReset?.() }
 
@@ -1504,6 +1647,9 @@ export function mountVariantPicker(opts){
       }
       return
     }
+    const step = t.closest('[data-svp-step]')
+    if (step) { const v = neighbour(Number(step.dataset.svpStep)); if (v) go(v); return }
+    if (phone && t.closest('[data-svp-fold], [data-svp-open]')) { setOpen(!open); return }
     if (t.closest('[data-svp-fold]')) { folded = !folded; try { localStorage.setItem(foldKey, folded ? '1' : '0') } catch { /* private mode */ } applyFold(); return }
     const tab = t.closest('[data-svp-round]')
     if (tab) { showRound(Number(tab.dataset.svpRound)); return }
@@ -1519,7 +1665,7 @@ export function mountVariantPicker(opts){
     // experiment repaints itself, otherwise on the stage.
     if (e.ctrlKey || e.metaKey || e.altKey || e.button > 0) return
     const v = byKey(k)
-    if (v) { e.preventDefault(); go(v) }
+    if (v) { e.preventDefault(); go(v); setOpen(false) }
   }
   // The round strip is a tab list: arrows move between rounds and stop at the ends, Home and End go to the newest and
   // the oldest standing. "Older" takes focus but opens only on Enter or Space (its click).
@@ -1555,6 +1701,7 @@ export function mountVariantPicker(opts){
       e.preventDefault(); keysInBar.add(e.code); e.stopImmediatePropagation(); disclose(false); destination?.focus(); return
     }
     const inOpenSheet = e.key === 'Escape' && sheetOpen && panelSec?.contains(e.target)
+    if (e.key === 'Escape' && open && !inOpenSheet && !menu) { e.preventDefault(); keysInBar.add(e.code); e.stopImmediatePropagation(); setOpen(false); return }
     if (e.key !== 'Escape' || (!inOpenSheet && !menu)) return
     // Handled here, so no later listener of the page hears it either.
     keysInBar.add(e.code); e.stopImmediatePropagation()
@@ -1650,6 +1797,9 @@ export function mountVariantPicker(opts){
     }
     if (e.type === 'pointerup' || e.type === 'pointercancel') finishResize(e)
     if (inEdge && e.type === 'dblclick') setWidth(W)
+    // Safari takes the focus from the text when a button is pressed. That would lay the phone's drawer out anew under the
+    // finger and the press would miss, so the text keeps its focus and the keyboard stays.
+    if (phone && e.type === 'mousedown' && t instanceof Element && t.closest('.svp__send button')) e.preventDefault()
     if (inEdge && e.type === 'keydown') edgeKey(e)
     const inMenu = t instanceof Node && !!menu?.el.contains(t)
     const inBar = inMenu || (t instanceof Node && root.contains(t))
@@ -1717,6 +1867,8 @@ export function mountVariantPicker(opts){
   }
   const unchanged = (el, wrote)=> Object.entries(wrote).every(([p, v]) => el.style.getPropertyValue(p) === v && el.style.getPropertyPriority(p) === 'important')
   const makeRoom = ()=> {
+    // On a phone the result stands in its own viewport: nothing to move.
+    if (phone) return
     // Layers moved before: gone, rewritten by the page (forgotten; its new values are its own, and the search below
     // finds it again if it is still pinned), or no longer pinned (given back). A layer that keeps the bar's values is
     // only read, never touched, so its own transitions do not restart.
@@ -1745,7 +1897,7 @@ export function mountVariantPicker(opts){
   const giveBack = ()=> { for (const [el, { saved }] of shifted) restore(el, saved); shifted.clear() }
   // At most one check per 120 ms, and never postponed: a page that changes on every frame still gets checked.
   let roomTimer
-  const onResize = ()=> { if (!folded) { docEl.style.setProperty('--svp-w', `${clampW(width)}px`); edge.setAttribute('aria-valuenow', String(clampW(width))); edge.setAttribute('aria-valuemax', String(maxW())) } }
+  const onResize = ()=> { if (!folded && !phone) { docEl.style.setProperty('--svp-w', `${clampW(width)}px`); edge.setAttribute('aria-valuenow', String(clampW(width))); edge.setAttribute('aria-valuemax', String(maxW())) } }
   addEventListener('resize', onResize)
   const soon = ()=> { if (!roomTimer) roomTimer = setTimeout(() => { roomTimer = undefined; makeRoom() }, 120) }
   const watch = new MutationObserver((records) => { if (records.some((m) => !root.contains(m.target) && !menu?.el.contains(m.target))) soon() })
@@ -1756,7 +1908,7 @@ export function mountVariantPicker(opts){
   makeRoom()
 
   paintSeg(); paintList(0); paintRail(); mark(); paintPanel(); paintChosen(); applyFold()
-  if (always && byKey(current)) toStage(byKey(current))
+  if ((always || phone) && framed()) toStage(framed())
   // The preview's own server: when it stops answering, the bar says so instead of new rounds quietly not arriving.
   // Locally and in development only, never under tests.
   const downEl = document.createElement('p')
@@ -1880,7 +2032,7 @@ export function mountVariantPicker(opts){
       if (!newestFirst.includes(shown)) shown = curRound || newestFirst[0] || 1
       chosen = chosen.filter((k) => byKey(k))
       checkCompleteness(); paintSeg(); paintList(0); paintRail(); mark(); paintChosen()
-      if (always && byKey(current)) show(byKey(current))
+      if ((always || phone) && byKey(current)) show(byKey(current))
       if (list) list.scrollTop = scroll
     }
     jumpToNewRound()
@@ -1899,6 +2051,8 @@ export function mountVariantPicker(opts){
     for (const img of pictureProbes.values()) { img.onload = null; img.onerror = null }
     pictureProbes.clear()
     closeOlder()
+    phoneMedia.removeEventListener('change', onPhone); viewport?.remove()
+    window.visualViewport?.removeEventListener('resize', fitKeyboard); window.visualViewport?.removeEventListener('scroll', fitKeyboard)
     removeEventListener('popstate', onPop); removeEventListener('keydown', onKey, true)
     clearTimeout(noteTimer)
     document.removeEventListener('groundworks-nudge:status', onStatus); document.removeEventListener('groundworks-nudge:withdrawn', onWithdrawn)
@@ -1909,7 +2063,7 @@ export function mountVariantPicker(opts){
     for (const [note, nodes] of adopted) if (note.isConnected) note.append(...nodes)
     noteWatch.disconnect(); readyWatch.disconnect(); detailSize?.disconnect(); clearInterval(askTimer); clearInterval(noticeTimer); clearTimeout(asked); document.removeEventListener('visibilitychange', onVisible); cancelAnimationFrame(noteFrame); sheetRo.disconnect(); root.removeEventListener('change', onPanelChange)
     segSize?.disconnect(); root.remove()
-    docEl.classList.remove('svp-docked', 'svp-resizing'); docEl.style.removeProperty('--svp-w'); docEl.removeAttribute('data-nudge-chrome')
+    docEl.classList.remove('svp-docked', 'svp-resizing', 'svp-phone', 'svp-open'); docEl.style.removeProperty('--svp-w'); docEl.style.removeProperty('--svp-h'); docEl.removeAttribute('data-nudge-chrome')
     // A picker that was already replaced leaves the current one's guard and announcement alone.
     if (window.__svpMounted?.handle === self) { delete window.__svpMounted; delete window.__sandboxVariants; document.getElementById('svp-style')?.remove() }
   } }

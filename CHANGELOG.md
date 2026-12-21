@@ -4,6 +4,10 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.6.0
+
+- The sandbox works on a phone. In windows under 760 px, and on phones held sideways, the side bar becomes a dark top bar: arrows step through the round, and the menu button opens rounds, variants, explanation, choices and orders. Each variant shows in its own viewport below the bar, so pinned headers, `100dvh` and media queries behave as on the device. “Open without the bar” shows a variant on the full screen. The narrow rail that such windows started with is gone; a wide window keeps the side bar.
+
 ## 1.5.1
 
 - A finished sandbox order is now a passing notice: only the latest one shows, and it leaves after ten seconds in view or when you close it. Before, finished orders piled up in the side bar and came back with every reload, most visibly over a private Tailscale link. Open orders stay as they were.

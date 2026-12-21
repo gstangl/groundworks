@@ -57,6 +57,7 @@ const paths = {
   // The same two halves, joined.
   plug: '<path d="m2 22 6-6"/><path d="m16 8 6-6"/><path d="M9.3 17.3a2.4 2.4 0 0 0 3.4 0L15 15 9 9l-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="m9 9 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>',
   'panel-left-open': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
+  menu: '<path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
 };
 export function icon(name) {
