@@ -4,6 +4,13 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.5.0
+
+- A sandbox order is changed by its own words: they are underlined with dashes when you point at them, and a click pulls the order back for editing. The separate Change button is gone.
+- A finished order shows only a green check beside its number, without steps or status lines. The tooltip says what finished.
+- The connection line shows a plug: joined in green while an agent is connected, pulled apart in red otherwise.
+- The technical-error pages are now qualified with Vite 8.4.4 and Astro 7.5.2. If your project uses Vite 8.3.0 to 8.3.6, update it: those versions have a critical security advisory for development servers reachable over a network (GHSA-p4f5-76q4-ffq7).
+
 ## 1.4.0
 
 - Private Tailscale sandbox previews now connect to the host's Nudge watcher by default. From another device signed in as the same user, select variants, send feedback, follow orders and withdraw an open choice without installing a browser extension there.

@@ -295,10 +295,10 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp__orders > li::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; pointer-events: none;
   background: repeating-linear-gradient(90deg, var(--svp-rule) 0 4px, transparent 4px 7px); }
 .svp__orders > li:first-child::before { display: none; }
-/* One left and one right edge, two text sizes, no glyphs: number, title and action on the first line, all else below. */
+/* One left and one right edge, two text sizes: number and title on the first line, all else below. */
 .svp .svp__order { position: relative; display: grid; gap: 6px; padding: 14px 18px 16px; border-radius: 0; background: transparent;
   font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
-.svp .svp__order:has([data-svp-edit]):hover, .svp .svp__destination:hover { background: color-mix(in srgb, var(--svp-ink) 5%, transparent); }
+.svp .svp__destination:hover { background: color-mix(in srgb, var(--svp-ink) 5%, transparent); }
 .svp .svp__destination { display: flex; align-items: center; flex: 1; min-width: 0; padding: 0; height: 100%; gap: 8px; text-align: left; font-size: 12px; color: var(--svp-ink-2); }
 .svp__destination svg { flex: none; }
 .svp__destination[aria-expanded=true] svg { transform: rotate(180deg); }
@@ -319,26 +319,29 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp__hint .svp__thread { flex: none; }
 .svp__order-title { display: flex; align-items: baseline; gap: 10px; }
 .svp__order-what { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; }
-/* The order's number, as the agent's chat asks for it: a pill that copies "Nudge #154". The change button stretches
-   over the whole card; what is clicked or hovered on its own lies above it. */
+/* The order's number, as the agent's chat asks for it: a pill that copies "Nudge #154". */
 .svp__nudge { display: inline-flex; align-items: center; flex: none; padding: 2px 8px; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 500; line-height: 16px; font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--svp-ink) 12%, transparent); color: var(--svp-ink); white-space: nowrap; }
-.svp .svp__order-copy { position: relative; z-index: 1; border: 0; cursor: pointer; }
+.svp .svp__order-copy { border: 0; cursor: pointer; }
 .svp .svp__order-copy:hover { background: color-mix(in srgb, var(--svp-ink) 20%, transparent); }
 .svp .svp__order-copy[data-done] { color: var(--groundworks-sandbox-success, #3FB27F); }
 /* How far the order has come: a segment and its word per step. A step reads bright once it is where the order stands. */
 .svp__steps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
 .svp__step { display: grid; align-content: start; gap: 6px; color: var(--svp-ink-3); }
 .svp__step[aria-current] { color: var(--svp-ink); }
-.svp__step[title] { position: relative; z-index: 1; }
 .svp__step-bar { display: block; height: 3px; border-radius: 2px; overflow: hidden; background: var(--svp-rule); }
 .svp__step-bar > i { display: block; height: 100%; background: var(--svp-pick); transition: width var(--svp-slow) var(--svp-ease); }
 .svp__steps[data-tone="wait"] .svp__step-bar > i { background: var(--groundworks-sandbox-alarm, #F8C936); }
-.svp__order-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--svp-ink-2); }
+.svp .svp__order-text { justify-self: start; max-width: 100%; padding: 0 0 2px; font: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--svp-ink-2); }
+/* The words of an open order are what one changes: a dashed line on pointing says so, always where nothing can point. */
+.svp button.svp__order-text { cursor: pointer; text-decoration: underline dashed transparent; text-underline-offset: 3px; }
+.svp button.svp__order-text:is(:hover, :focus-visible) { color: var(--svp-ink); text-decoration-color: currentColor; }
+@media (hover: none) { .svp button.svp__order-text { text-decoration-color: currentColor; } }
+/* A finished order: the green check says it all; its words stay in the tooltip and for screen readers. */
+.svp__order-done { flex: none; align-self: center; display: inline-flex; color: var(--groundworks-sandbox-success, #3FB27F); }
 .svp__order-state { color: var(--svp-ink-2); font-variant-numeric: tabular-nums; }
-.svp .svp__order-act { flex: none; padding: 3px 8px; border-radius: 6px; font-size: 12px; line-height: 16px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--svp-paper) 35%, transparent); }
-.svp .svp__order-act:hover { background: color-mix(in srgb, var(--svp-ink) 10%, transparent); }
-.svp__order-act[data-svp-edit]::after { content: ''; position: absolute; inset: 0; }
+.svp .svp__order-x { flex: none; align-self: center; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 6px; color: var(--svp-ink-3); }
+.svp .svp__order-x:hover { color: var(--svp-ink); background: color-mix(in srgb, var(--svp-ink) 10%, transparent); }
 .svp[data-folded] .svp__send, .svp[data-folded] .svp__sent { display: none; }
 /* the foot: the way to every session and the reset, quiet */
 .svp__foot { display: flex; flex-wrap: wrap; gap: 4px 12px; flex: none; padding: 10px 18px; border-top: 1px solid var(--svp-bg-2); }
@@ -353,8 +356,10 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp:has(.svp__hint) :is(.svp__panel, .svp__send, .svp__sent) { bottom: calc(var(--svp-hint-h) + var(--svp-details-h, 0px)); }
 .svp__reach { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .svp__reach > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.svp__reach::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--groundworks-sandbox-alarm, #F8C936); }
-.svp__reach[data-link="agent"]::before { background: var(--groundworks-sandbox-success, #3FB27F); }
+/* A plug: pulled apart in red, joined in green, grey while this tab registers. */
+.svp__reach > svg { flex: none; color: var(--groundworks-sandbox-danger, #E5604A); }
+.svp__reach[data-plug="in"] > svg { color: var(--groundworks-sandbox-success, #3FB27F); }
+.svp__reach[data-plug="wait"] > svg { color: var(--svp-ink-3); }
 .svp__keys { flex: none; display: inline-flex; align-items: center; gap: 5px; }
 /* a sandbox without variants: the way to every session */
 .svp__bare { padding: 4px 10px 12px; flex: 1; }
@@ -909,12 +914,13 @@ export function mountVariantPicker(opts){
       : mute ? ['none', 'Nudge is not answering: reload the page', 'Nudge is not answering: reload the page, or the choice is only copied']
       : !bridgeUp ? ['none', 'Nudge on, bridge not reachable', 'Bridge not reachable: the order waits in Nudge until it is back']
       : source === 'pending' || source === 'failed' ? ['none', `Nudge bridge: tab ${source === 'pending' ? 'registering' : 'not registered'}`, 'Wait for this tab to register, or copy the choice for chat']
-      : !agentName ? ['idle', 'Nudge connected · no agent listening', 'No agent is listening: the order waits until one picks it up']
+      : !agentName ? ['idle', 'No agent connected', 'No agent is listening: the order waits until one picks it up']
       : agentWake === 'pull' ? ['idle', `Agent: ${agentName} · next turn`, `${agentName} reads this on its next turn`]
       : ['agent', `Agent: ${agentName}`, `Goes to ${agentName}`]
     el.dataset.link = link
-    el.innerHTML = `<span>${esc(words)}</span>`
     const connected = link === 'agent' || (link === 'idle' && !!agentName && agentWake === 'pull')
+    el.dataset.plug = connected ? 'in' : source === 'pending' && nudgeReady && bridgeUp && !mute ? 'wait' : 'out'
+    el.innerHTML = `${ic(connected ? 'plug' : 'unplug', 16)}<span>${esc(words)}</span>`
     footAgent = connected ? agentName : null
     paintDestination(connected, words)
     el.title = link === 'agent' ? `A send goes to the agent ${agentName}` : words
@@ -954,7 +960,7 @@ export function mountVariantPicker(opts){
         return verdict === 'final' ? 'Final choice saved' : 'Rejection saved'
       }
       const build = linkedRound(x)
-      return build ? roundState(build) : ''
+      return build && !finished(x) ? roundState(build) : build && roundReady(build) ? roundState(build) : 'Done'
     }
     if (x.state === 'sending') return ''
     const build = linkedRound(x)
@@ -977,21 +983,22 @@ export function mountVariantPicker(opts){
   const roundReady = ({ round })=> ready != null && !unfinished(round)
   const captured = ({ keys })=> keys.filter(key => pictures.has(key)).length
   const roundState = (build)=> {
-    if (roundReady(build)) return ''
+    if (roundReady(build)) return `Round ${build.round} is ready`
     const count = captured(build), all = build.keys.length
     if (!o.thumbs) return 'Building'
     if (count < all) return `Building · ${count} of ${all} previews`
     return ready == null ? 'Previews captured' : 'Awaiting verification'
   }
+  /** Finished: resolved with no linked round still in the making, or its linked round is ready. */
+  const finished = (x)=> { const build = linkedRound(x); return build ? roundReady(build) || (ready == null && x.state === 'done') : x.state === 'done' }
   /** The order's way from sending to its result. Only what Nudge or the session reports moves it on. */
   const orderSteps = (x)=> {
-    if (x.state === 'copied') return ''
-    const build = linkedRound(x), done = x.state === 'done'
+    if (x.state === 'copied' || finished(x)) return ''
+    const build = linkedRound(x)
     const waiting = !['sending', 'received', 'working', 'stored', 'done'].includes(x.state) && !pickedUp(x) && !build
     const steps = [x.state === 'sending' ? 'Sending' : waiting ? 'Stored' : 'Sent', 'Picked up',
-      ...(x.intent?.id === 'round' && (build || !done) ? [build ? `Round ${build.round}` : 'Next round', 'Ready'] : ['Done'])]
-    const last = steps.length - 1
-    const at = build ? (roundReady(build) || (done && ready == null) ? last : 2) : done ? last : pickedUp(x) ? 1 : 0
+      ...(x.intent?.id === 'round' ? [build ? `Round ${build.round}` : 'Next round', 'Ready'] : ['Done'])]
+    const at = build ? 2 : pickedUp(x) ? 1 : 0
     const time = pickedUp(x) && new Date(x.pickedUpAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     return `<ol class="svp__steps" aria-label="Progress"${waiting ? ' data-tone="wait"' : ''}>${steps.map((word, i)=> {
       const building = build && i === 2 && at === 2
@@ -1010,18 +1017,21 @@ export function mountVariantPicker(opts){
     if (!show) { paintedOrders = ''; sentSec.innerHTML = ''; return }
     const html = `<ul class="svp__orders">${[...list].reverse().map(x => {
       const keys = x.units.map(u => keyOf(u.id).toUpperCase()).join(', ')
-      const canEdit = nudgeReady && !['done', 'copied', 'sending'].includes(x.state)
+      const canEdit = nudgeReady && !['done', 'copied', 'sending'].includes(x.state) && !finished(x)
       const nudge = x.state !== 'copied' && x.label ? `Nudge #${String(x.label)}` : ''
       const copy = nudge ? `<button class="svp__nudge svp__order-copy" type="button" data-svp-copy="${esc(nudge)}" aria-label="Copy ${esc(nudge)}" title="Copy to name it in the chat">${esc(nudge)}</button>` : ''
       const name = x.units.length === 1 && byKey(keyOf(x.units[0].id))?.name
       const title = name ? `${x.intent?.label ?? 'Order'} · ${name}` : `${x.intent?.label ?? 'Order'} · ${keys}`
       const state = orderState(x)
-      const act = canEdit
-        ? `<button class="svp__order-act" type="button" data-svp-edit="${esc(x.id)}" data-nudge-withdraw="${esc(x.id)}" aria-label="Change: ${esc(title)}" title="Pull back and change">Change</button>`
-        : `<button class="svp__order-act" type="button" data-svp-gone="${esc(x.id)}">Hide</button>`
+      const over = finished(x)
+      const check = over ? `<span class="svp__order-done" title="${esc(state)}">${ic('check', 18)}<span class="svp-sr">${esc(state)}</span></span>` : ''
+      const words = canEdit
+        ? `<button class="svp__order-text" type="button" data-svp-edit="${esc(x.id)}" data-nudge-withdraw="${esc(x.id)}" title="Change: pulls the order back">${x.text ? `"${esc(x.text)}"` : 'Add a note'}</button>`
+        : x.text ? `<div class="svp__order-text" title="${esc(x.text)}">"${esc(x.text)}"</div>` : ''
+      const away = canEdit ? '' : `<button class="svp__order-x" type="button" data-svp-gone="${esc(x.id)}" aria-label="Hide" title="Hide">${ic('x', 13)}</button>`
       const action = `<div class="svp__order" data-state="${esc(x.state)}">
-        <div class="svp__order-title">${copy}<span class="svp__order-what">${esc(title)}</span>${x.state === 'copied' ? '' : `<span class="svp__order-id svp-sr">${esc(x.id)}</span>`}${act}</div>
-        ${x.text ? `<div class="svp__order-text" title="${esc(x.text)}">"${esc(x.text)}"</div>` : ''}${orderSteps(x)}${state ? `<div class="svp__order-state">${esc(state)}</div>` : ''}</div>`
+        <div class="svp__order-title">${check}${copy}<span class="svp__order-what">${esc(title)}</span>${x.state === 'copied' ? '' : `<span class="svp__order-id svp-sr">${esc(x.id)}</span>`}${away}</div>
+        ${words}${orderSteps(x)}${state && !over ? `<div class="svp__order-state">${esc(state)}</div>` : ''}</div>`
       const owner = validThread(x.thread)
       const jump = owner && owner.href !== validThread(thread)?.href
         ? `<a class="svp__thread" ${owner.state === 'input' ? 'data-input' : ''} href="${esc(owner.href)}" target="_blank" rel="noopener noreferrer">${activity[owner.state]} ↗</a>` : ''

@@ -11,7 +11,7 @@ import { groundworksViteErrors } from '@gstangl/groundworks/lib/technical-errors
 export default { plugins: [groundworksViteErrors()] };
 ```
 
-Qualified host: Vite8.3.5. The plugin runs only for `serve`, including `vite preview`. The independent development client listens to Vite's compiler channel, including errors before the application entry imports. Repeated errors update one terminal. Close/Escape restore focus, preserve unsaved input, and valid hot updates dismiss the modal. Normal reload behavior remains the host’s. Astro7.4.2 normally reloads on the next source write after a compiler error; the overlay does not suppress that reload or promise input survives it. Explicit `server.hmr: false` or `server.hmr.overlay: false` excludes the custom compiler client. Preview and production artifacts contain no compiler client.
+Qualified host: Vite8.4.4. The plugin runs only for `serve`, including `vite preview`. The independent development client listens to Vite's compiler channel, including errors before the application entry imports. Repeated errors update one terminal. Close/Escape restore focus, preserve unsaved input, and valid hot updates dismiss the modal. Normal reload behavior remains the host’s. Astro7.5.2 normally reloads on the next source write after a compiler error; the overlay does not suppress that reload or promise input survives it. Explicit `server.hmr: false` or `server.hmr.overlay: false` excludes the custom compiler client. Preview and production artifacts contain no compiler client.
 
 ## Astro development and static preview
 
@@ -20,7 +20,7 @@ import { groundworksAstroErrors } from '@gstangl/groundworks/lib/technical-error
 export default { integrations: [groundworksAstroErrors()] };
 ```
 
-Qualified host: Astro7.4.2. Its development integration supplies the explicit Astro source label. The integration does not alter `astro build` or automatically intercept `astro preview`.
+Qualified host: Astro7.5.2. Its development integration supplies the explicit Astro source label. The integration does not alter `astro build` or automatically intercept `astro preview`.
 
 After building, use the explicit static-preview entry script:
 

@@ -1,6 +1,6 @@
 {
   "name": "@gstangl/groundworks",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "A lean kit for agentic engineering: one AGENTS.md, contracts as data, an assurance ladder, a fresh-session verifier and deterministic checks.",
   "type": "module",
   "private": false,
@@ -50,11 +50,11 @@
     "contracts"
   ],
   "devDependencies": {
-    "astro": "7.4.2",
+    "astro": "7.5.2",
     "marked": "18.1.2",
     "playwright": "1.63.0",
     "portless": "0.15.7",
     "turbo": "2.11.14",
-    "vite": "8.3.5"
+    "vite": "8.4.4"
   }
 }
