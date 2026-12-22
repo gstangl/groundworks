@@ -124,6 +124,7 @@ export function stepRound(roundKeys, from, dir) {
 export const sandboxFolder = (pathname)=> /^\/sandbox\/([^/]+)\//.exec(pathname)?.[1] ?? null
 /** What the send buttons ask of the agent (Groundworks Nudge `data-nudge-send`); the sandbox skill says what each does. */
 export const SEND_INTENTS = [{ id: 'round', label: 'Develop further' }, { id: 'final', label: 'Final' }, { id: 'reject', label: 'Reject' }]
+const COPY_LABELS = { round: 'Copy for chat', final: 'Copy final choice', reject: 'Copy rejection' }
 
 const FOLD_KEY = 'sandbox-variant-picker:folded'
 const WIDTH_KEY = 'sandbox-variant-picker:width'
@@ -280,7 +281,7 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp .svp__send-alt { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--svp-ink-2); box-shadow: inset 0 0 0 1px var(--svp-rule); }
 .svp .svp__send-alt:hover { color: var(--svp-ink); background: color-mix(in srgb, var(--svp-ink) 8%, transparent); }
 .svp__send-state { margin: 0; font-size: 12px; line-height: 1.4; color: var(--svp-ink-2); }
-/* Right above the buttons: where this send goes; anything but a listening agent in the alarm tone, before the click. */
+/* Show the recipient above send actions. Reconnect guidance follows copy actions. */
 .svp__send-to { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 1.4; color: var(--svp-ink-2); }
 .svp__send-to::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--groundworks-sandbox-success, #1F7D51); }
 .svp__send-to:not([data-link="agent"]) { color: var(--groundworks-sandbox-alarm, #F8C936); }
@@ -696,7 +697,7 @@ export function mountVariantPicker(opts){
       <div class="svp__send-chips"></div>
       <textarea class="svp__send-text" data-nudge-text rows="2" placeholder="What should change? (optional)"></textarea>
       <p class="svp__send-to" data-link="none" aria-live="polite"></p>
-      <div class="svp__send-acts">${SEND_INTENTS.map((i, n) => `<button class="${n ? 'svp__send-alt' : 'svp__send-go'}" type="button" data-nudge-send="${i.id}" data-nudge-send-label="${esc(i.label)}">${esc(i.label)}</button>`).join('')}</div>
+      <div class="svp__send-acts">${SEND_INTENTS.map((i, n) => `<button class="${n ? 'svp__send-alt' : 'svp__send-go'}" type="button" data-svp-send="${i.id}" data-nudge-send="${i.id}" data-nudge-send-label="${esc(i.label)}">${esc(i.label)}</button>`).join('')}</div>
       <button class="svp__send-clear" type="button" data-svp-anyway hidden>Send anyway</button>
       <p class="svp__send-state" aria-live="polite"></p>
     </section>
@@ -928,6 +929,9 @@ export function mountVariantPicker(opts){
   // ── the choice: drafts chosen across rounds, given to the agent through Groundworks Nudge ──
   const sendSec = root.querySelector('.svp__send')
   const sendText = root.querySelector('.svp__send-text')
+  const sendTo = sendSec?.querySelector('.svp__send-to')
+  const actionRow = sendSec?.querySelector('.svp__send-acts')
+  const sendActions = actionRow?.querySelectorAll('[data-svp-send]')
   const draftKey = `${chosenKey}:draft`
   if (sendText) {
     try { sendText.value = sessionStorage.getItem(draftKey) ?? '' } catch { /* private mode */ }
@@ -972,7 +976,7 @@ export function mountVariantPicker(opts){
     if (sendSec) {
       const blocked = held()
       sendSec.querySelector('[data-svp-anyway]').hidden = !blocked
-      sendSec.querySelectorAll('[data-nudge-send]').forEach(button => { button.disabled = blocked })
+      sendActions.forEach(button => { button.disabled = blocked })
     }
   }
   // A thread reports its own activity. Only the owner on this order may supply its link.
@@ -1029,6 +1033,20 @@ export function mountVariantPicker(opts){
     details.replaceChildren(list)
   }
   let footAgent = null // the agent the foot line names
+  const paintSendActions = (copyFirst)=> {
+    if (!sendSec || copyFirst === sendSec.hasAttribute('data-svp-copy-first')) return
+    sendSec.toggleAttribute('data-svp-copy-first', copyFirst)
+    if (copyFirst) actionRow.after(sendTo)
+    else actionRow.before(sendTo)
+    sendSec.querySelector('[data-svp-anyway]').textContent = copyFirst ? 'Copy anyway' : 'Send anyway'
+    for (const button of sendActions) {
+      const intent = button.dataset.svpSend
+      // The window-level Nudge handlers only receive buttons marked for delivery.
+      if (copyFirst) button.removeAttribute('data-nudge-send')
+      else button.dataset.nudgeSend = intent
+      button.textContent = copyFirst ? COPY_LABELS[intent] : button.dataset.nudgeSendLabel
+    }
+  }
   /** The foot line: whom a send reaches right now, as Groundworks Nudge reports it. */
   const paintReach = ()=> {
     const el = root.querySelector('.svp__reach')
@@ -1037,7 +1055,7 @@ export function mountVariantPicker(opts){
       : mute ? ['none', 'Nudge is not answering: reload the page', 'Nudge is not answering: reload the page, or the choice is only copied']
       : !bridgeUp ? ['none', 'Nudge on, bridge not reachable', 'Bridge not reachable: the order waits in Nudge until it is back']
       : source === 'pending' || source === 'failed' ? ['none', `Nudge bridge: tab ${source === 'pending' ? 'registering' : 'not registered'}`, 'Wait for this tab to register, or copy the choice for chat']
-      : !agentName ? ['idle', 'No agent connected · ask the agent to reconnect', 'Ask the agent to reconnect Nudge for this sandbox. Copy the choice to chat if it needs to reach them now.']
+      : !agentName ? ['idle', 'No agent connected · copy for chat', `Copy the choice for chat. Ask the agent to reconnect Nudge for ${sandboxId(sandbox) ?? 'this Sandbox'}.`]
       : agentWake === 'pull' ? ['idle', `Agent: ${agentName} · next turn`, `${agentName} reads this on its next turn`]
       : ['agent', `Agent: ${agentName}`, `Goes to ${agentName}`]
     el.dataset.link = link
@@ -1045,10 +1063,10 @@ export function mountVariantPicker(opts){
     el.dataset.plug = connected ? 'in' : source === 'pending' && nudgeReady && bridgeUp && !mute ? 'wait' : 'out'
     el.innerHTML = `${ic(connected ? 'plug' : 'unplug', 16)}<span>${esc(words)}</span>`
     footAgent = connected ? agentName : null
+    paintSendActions(link === 'idle' && !agentName)
     paintDestination(connected, words)
     el.title = link === 'agent' ? `A send goes to the agent ${agentName}` : words
-    const to = root.querySelector('.svp__send-to')
-    if (to) { to.dataset.link = link; to.textContent = ahead }
+    if (sendTo) { sendTo.dataset.link = link; sendTo.textContent = ahead }
   }
   // Liveness: Nudge reports on change only, so the bar asks now and then. No answer while Nudge claims to be on
   // (an orphaned content script after an extension reload) is said, not hidden behind an old name.
@@ -1075,7 +1093,7 @@ export function mountVariantPicker(opts){
   const keyOf = (unitId)=> unitId.slice(unitId.lastIndexOf('/') + 1)
   /** What the steps leave open about an order, in words; empty when they say it all. */
   const orderState = (x) => {
-    if (x.state === 'copied') return 'Groundworks Nudge is not active: copied as text, paste it into the chat'
+    if (x.state === 'copied') return x.copyFirst ? 'Copied for chat. Paste the choice into the chat.' : 'Groundworks Nudge is not active: copied as text, paste it into the chat'
     if (x.state === 'done') {
       const verdict = x.intent?.id === 'final' ? 'final' : x.intent?.id === 'reject' ? 'rejected' : null
       if (verdict && x.units.every(u => byKey(keyOf(u.id))?.verdict === verdict)) {
@@ -1205,22 +1223,27 @@ export function mountVariantPicker(opts){
     }).join('')
   }
   const choose = (k)=> { allowUnready = false; chosen = toggleChoice(chosen, k, variants.map((v) => v.key)); sendState(''); paintChosen() }
-  // Without Groundworks Nudge on the page, the choice still leaves the bar: as words for the chat.
+  // An explicit copy or a page without Nudge leaves the choice as words for chat.
   const choiceWords = (b, text)=> `${b.dataset.nudgeSendLabel}: ${chosen.map(k => sandboxId(sandbox, k) ?? k).join(', ')}${text ? ` — ${text}` : ''}`
   const offerSend = (b)=> {
     if (held()) return
-    if (docEl.hasAttribute('data-nudge-send-ready')) { recovery.hidden = true; failedWords = choiceWords(b, sendText?.value.trim()); sendState('Sending …'); return }
-    const text = sendText?.value.trim() ?? ''
+    const copyFirst = !b.hasAttribute('data-nudge-send')
+    if (!copyFirst && docEl.hasAttribute('data-nudge-send-ready')) { recovery.hidden = true; failedWords = choiceWords(b, sendText?.value.trim()); sendState('Sending …'); return }
+    const selection = chosen
+    const draft = sendText?.value ?? ''
+    const text = draft.trim()
     const words = choiceWords(b, text)
     const copied = ()=> {
-      note = { id: 'copied', intent: { id: b.dataset.nudgeSend, label: b.dataset.nudgeSendLabel }, text, units: chosen.map((k) => ({ id: sandboxId(sandbox, k) ?? k, label: k })), state: 'copied' }
-      chosen = []
-      if (sendText) sendText.value = ''
-      saveDraft(); allowUnready = false
+      note = { id: 'copied', intent: { id: b.dataset.svpSend, label: b.dataset.nudgeSendLabel }, text, units: selection.map((k) => ({ id: sandboxId(sandbox, k) ?? k, label: k })), state: 'copied', copyFirst }
+      if (chosen === selection && (sendText?.value ?? '') === draft) {
+        chosen = []
+        if (sendText) sendText.value = ''
+        saveDraft(); allowUnready = false
+      }
       paintChosen()
       clearTimeout(noteTimer); noteTimer = setTimeout(() => { note = null; paintChosen() }, 8000)
     }
-    const fallback = ()=> sendState(`Groundworks Nudge is not active. For the chat: ${words}`)
+    const fallback = ()=> sendState(`${copyFirst ? 'Clipboard unavailable.' : 'Groundworks Nudge is not active.'} For the chat: ${words}`)
     try { void navigator.clipboard.writeText(words).then(copied, fallback) } catch { fallback() }
   }
   // Nudge reports on the button it carried; the event bubbles to the drawer (its detail is a JSON string).
@@ -1632,7 +1655,7 @@ export function mountVariantPicker(opts){
     if (edit) { editOrder(edit.dataset.svpEdit); return }
     const away = t.closest('[data-svp-gone]')
     if (away) { const id = away.dataset.svpGone; if (id === 'copied') note = null; else if (orders.some((x) => x.id === id && finished(x))) { leave(); return } else hide(id); paintChosen(); return }
-    const give = t.closest('[data-nudge-send]')
+    const give = t.closest('[data-svp-send]')
     if (give) { offerSend(give); return }
     if (t.closest('[data-svp-info]')) { openPanel(); return }
     if (t.closest('[data-svp-sheet-toggle]')) { sheetOpen = !sheetOpen; paintPanel(); root.querySelector('[data-svp-sheet-toggle]')?.focus(); return }

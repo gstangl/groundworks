@@ -4,6 +4,13 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+- Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
+
+## 1.8.0
+
+- Write and edit drafts in the chat with Groundworks TipTap. The existing Groundworks chat connection opens the editor with Lucide icons and locally bundled assets. Drafts are stored on the computer, and concurrent edits are kept for review.
+- Export a draft as Markdown or formatted HTML, with its subject. The HTML can be used to carry formatting into an unsent email draft.
+
 ## 1.7.2
 
 - The chat card has a field for a comment. What should change goes with the choice, into the Nudge order or the chat message, and comes back when you take the order back.

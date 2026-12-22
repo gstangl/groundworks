@@ -1,6 +1,6 @@
 # Install or update Groundworks with an agent
 
-This is the agent entry for **v1.7.2** from **gstangl/groundworks**. Read it before changing the target project. The person asked for a local installation or update, not for application work, deployment, a whole-project rewrite or publication of their repository. Preserve product decisions, stronger checks and unrelated work. Ask only for missing access, an ambiguous target or a consequential decision the project cannot answer.
+This is the agent entry for **v1.8.0** from **gstangl/groundworks**. Read it before changing the target project. The person asked for a local installation or update, not for application work, deployment, a whole-project rewrite or publication of their repository. Preserve product decisions, stronger checks and unrelated work. Ask only for missing access, an ambiguous target or a consequential decision the project cannot answer.
 
 The outcome is a project-local CLI, integrated instructions and discoverable skills, with actual verification and an honest next action. A copied kit is not proof that an application works. Installation needs Node.js 20+, Git and a package manager. No account, token, global installation, MCP server, hosted service or model API key is required.
 
@@ -23,19 +23,19 @@ Download the release archive and its checksum outside the application, verify an
 groundworks_project="$PWD"
 groundworks_download="$(mktemp -d)"
 cd "$groundworks_download"
-curl -fsSLO https://github.com/gstangl/groundworks/releases/download/v1.7.2/gstangl-groundworks-1.7.2.tgz
-curl -fsSLO https://github.com/gstangl/groundworks/releases/download/v1.7.2/SHA256SUMS
+curl -fsSLO https://github.com/gstangl/groundworks/releases/download/v1.8.0/gstangl-groundworks-1.8.0.tgz
+curl -fsSLO https://github.com/gstangl/groundworks/releases/download/v1.8.0/SHA256SUMS
 shasum -a 256 -c SHA256SUMS
-tar -xzf gstangl-groundworks-1.7.2.tgz
+tar -xzf gstangl-groundworks-1.8.0.tgz
 cd "$groundworks_project"
 groundworks_source="$groundworks_download/package"
 node -p 'const p = require(process.argv[1]); `${p.name}@${p.version}`' "$groundworks_source/package.json"
 ```
 <!-- source-example:end -->
 
-Expected identity: `@gstangl/groundworks@1.7.2`. A checksum mismatch stops installation; do not retry with another source. Record the archive checksum.
+Expected identity: `@gstangl/groundworks@1.8.0`. A checksum mismatch stops installation; do not retry with another source. Record the archive checksum.
 
-Alternatively, clone the tag: `git clone --branch v1.7.2 --depth 1 https://github.com/gstangl/groundworks.git "$groundworks_download/source"`, set `groundworks_source` to that directory and record `git -C "$groundworks_source" rev-parse HEAD`. Never use moving `main` or an unqualified registry install. If the person supplied the archive themselves, verify it the same way and use it. If a browser cannot read this file, fetch it from `https://raw.githubusercontent.com/gstangl/groundworks/v1.7.2/INSTALL.md`.
+Alternatively, clone the tag: `git clone --branch v1.8.0 --depth 1 https://github.com/gstangl/groundworks.git "$groundworks_download/source"`, set `groundworks_source` to that directory and record `git -C "$groundworks_source" rev-parse HEAD`. Never use moving `main` or an unqualified registry install. If the person supplied the archive themselves, verify it the same way and use it. If a browser cannot read this file, fetch it from `https://raw.githubusercontent.com/gstangl/groundworks/v1.8.0/INSTALL.md`.
 
 Read the source's `README.md`, this `INSTALL.md` and the relevant kit files before executing its CLI. Then run the read-only inventory, **before installing the package**:
 
@@ -63,10 +63,10 @@ Tell the person the detected case and the proposed bounded action, then continue
 For an **existing scoped npm installation**, use the verified new source as the updater before replacing the old package:
 
 ```sh
-node "$groundworks_source/bin/groundworks.mjs" update "$groundworks_project" --to 1.7.2 --write
+node "$groundworks_source/bin/groundworks.mjs" update "$groundworks_project" --to 1.8.0 --write
 ```
 
-To use the downloaded archive directly, add `--package "$groundworks_download/gstangl-groundworks-1.7.2.tgz"`. The updater obtains the exact package, preserves verified ownership of old files, installs with lifecycle scripts disabled, reconciles managed files and verifies the installed CLI. Keep its `.groundworks/packages/` archive: npm retains a file dependency on it. An incomplete result names conflicts and recovery; do not continue as though integration succeeded. Do not install the new dependency by hand first: that would discard the old bytes needed for the ownership comparison.
+To use the downloaded archive directly, add `--package "$groundworks_download/gstangl-groundworks-1.8.0.tgz"`. The updater obtains the exact package, preserves verified ownership of old files, installs with lifecycle scripts disabled, reconciles managed files and verifies the installed CLI. Keep its `.groundworks/packages/` archive: npm retains a file dependency on it. An incomplete result names conflicts and recovery; do not continue as though integration succeeded. Do not install the new dependency by hand first: that would discard the old bytes needed for the ownership comparison.
 
 Later updates use `npx --no-install groundworks update --write`, or bare `update` with a terminal confirmation. `--preview`, unattended discovery and `--json` without `--write` do not install. Other package managers and legacy unscoped packages use the deliberate migration route below.
 
@@ -116,7 +116,7 @@ Run the installed CLI's `skills generate`, `skills check` and `skills list`. Ver
 
 ## 4. Install companions
 
-Portless and Groundworks Nudge are independent, optional companions; Nudge lets the sandbox side bar hand a choice straight to the agent. On first installation, offer both once through a structured choice; unanswered offers install neither. Preserve settled choices.
+Groundworks includes Nudge. Its activation and the optional Portless installation are independent choices. Nudge lets the sandbox side bar hand a choice straight to the agent. On first installation, offer both once through a structured choice; unanswered offers install neither. Preserve settled choices.
 
 ### Portless
 
@@ -144,7 +144,7 @@ Install the companion only. Do not start its proxy, trust a certificate, change 
 
 ### Groundworks Nudge
 
-For selected Nudge, first run `command -v groundworks-nudge` and, if found, `groundworks-nudge status --check`. Reuse an existing installation, however it was set up: its CLI, bridge and runtime skill. Only when it is missing follow its [installation guide](https://github.com/gstangl/nudge-extension/blob/main/INSTALL.md), which installs the extension, the bridge and the skill. One bridge serves every project on the machine: never install a second project-owned copy, start a second bridge, or stop or replace a running listener; `groundworks-nudge ensure-bridge` validates a listener before reuse. Nudge owns its browser installation and updates. Verify the installed version's Portless hostname support and report companion readiness separately from Groundworks.
+Run `groundworks nudge status --check` to inspect the shared installation. Run `groundworks nudge setup` once on the computer serving previews. After a Homebrew upgrade, the next watcher or explicit `groundworks nudge sync` synchronizes the opted-in runtime. The [Nudge guide](nudge/INSTALL.md) covers Chrome, private previews and migration from the old formula. All projects share one bridge and store. An agent session still requires explicit activation.
 
 ## Workspace checks
 

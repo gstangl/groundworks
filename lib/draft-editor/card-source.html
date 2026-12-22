@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groundworks TipTap</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{color-scheme:light dark;--paper:light-dark(#fff,#181716);--ink:light-dark(#23211f,#efebe7);--muted:light-dark(#665f58,#b9b0a7);--rule:light-dark(#e2dcd6,#45403a);--accent:light-dark(#a33f29,#f39177);--hover:light-dark(#f4efeb,#292623);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+body{margin:0}.draft{border:1px solid var(--rule);border-radius:8px;background:var(--paper);overflow:hidden}
+.header,.footer,.adv-bar{display:flex;align-items:center;gap:8px;padding:8px 12px}
+.header,.adv-bar{border-bottom:1px solid var(--rule)}.footer{border-top:1px solid var(--rule);justify-content:space-between;flex-wrap:wrap}
+.header label,.footer [role=status]{color:var(--muted);font-size:12px}
+.header input{flex:1;min-width:0;font:inherit;font-weight:600;background:none;color:inherit;border:0;border-radius:4px;padding:3px 4px}
+button{color:inherit;font:inherit;cursor:pointer;background:transparent;border:0;border-radius:6px;min-height:32px;padding:0 10px}
+button:disabled{opacity:.55;cursor:default}
+button:not(:disabled):hover{background:var(--hover)}:is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.footer-actions,.review-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#save{background:var(--hover);font-weight:600}
+.adv-bar{gap:6px;padding-block:4px;flex-wrap:wrap}.adv-edittools{display:contents}.adv-btnset{display:flex;gap:2px}
+.adv-sep{width:1px;height:16px;background:var(--rule)}.adv-btn{display:grid;place-items:center;width:30px;min-height:30px;padding:0;color:var(--muted)}
+.adv-btn.is-on{color:var(--accent);background:var(--hover)}.adv-btn svg{width:17px;height:17px;display:block}
+.ProseMirror,#remote-body{padding:14px 16px;font:15px/1.6 system-ui,sans-serif;overflow-wrap:anywhere;outline:none}
+.ProseMirror{min-height:184px}.ProseMirror p,#remote-body p{margin:0 0 11px}.ProseMirror p:last-child,#remote-body p:last-child{margin:0}
+.ProseMirror h1{font-size:22px;margin:0 0 11px}.ProseMirror h2{font-size:17px;margin:0 0 10px}.ProseMirror a,#remote-body a{color:var(--accent)}
+#remote-draft{padding:12px;border-top:1px solid var(--rule)}#remote-draft h2{font-size:13px;font-weight:600;margin:0 0 4px}
+#remote-title{font-size:13px;color:var(--muted)}#remote-body{padding:8px 0}
+.secondary-panel{border-top:1px solid var(--rule);padding:10px 12px}.secondary-panel label{display:block;color:var(--muted);font-size:12px}
+.secondary-panel :is(input,textarea){width:100%;margin:5px 0;background:var(--paper);color:inherit;border:1px solid var(--rule);border-radius:5px;padding:6px;font:inherit}
+.secondary-panel textarea{min-height:120px;resize:vertical;font:13px/1.5 monospace}
+</style>
+</head>
+<body>
+<section id="draft" class="draft" aria-label="E-Mail-Entwurf">
+<div class="header"><label for="title">Betreff</label><input id="title" type="text" maxlength="200" disabled></div>
+<div id="editor" class="adv-bar" role="toolbar" aria-label="Formatierung"></div>
+<div id="body"></div>
+<div id="link-panel" class="secondary-panel" hidden><label for="link-url">Linkadresse</label><input id="link-url" type="url" autocomplete="off">
+<div class="review-actions"><button type="button" id="link-cancel">Abbrechen</button><button type="button" id="link-add">Übernehmen</button></div></div>
+<div class="footer"><span id="status" role="status"></span>
+<div class="footer-actions"><button type="button" id="review" hidden>Gespeicherte Fassung ansehen</button><button type="button" id="export" disabled>Markdown</button><button type="button" id="save" disabled>Speichern</button></div></div>
+<aside id="remote-draft" hidden><h2>Gespeicherte Fassung</h2><strong id="remote-title"></strong><div id="remote-body"></div>
+<div class="review-actions"><button type="button" id="use-remote">Gespeicherte Fassung laden</button><button type="button" id="replace">Mit eigener Fassung ersetzen</button></div></aside>
+<div id="export-panel" class="secondary-panel" hidden><label for="markdown">Markdown</label><textarea id="markdown" readonly></textarea><button type="button" id="close-export">Schließen</button></div>
+</section>
+<script type="module">EDITOR_BUNDLE</script>
+</body></html>

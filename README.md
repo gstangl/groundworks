@@ -29,7 +29,7 @@ confirm the intended behavior, keep useful code, connect the important rules
 to tests and show me the result and what is still unproven.
 ```
 
-**Requirements:** Node.js 20 or later and Git. **License:** MIT, see [LICENSE](LICENSE). **Status:** stable, `1.7.2`.
+**Requirements:** Node.js 20 or later and Git. **License:** MIT, see [LICENSE](LICENSE). **Status:** stable, `1.8.0`.
 
 The global command suits individual use. For teams and CI, [pin a project version](#manual-installation) so everyone runs the same release.
 
@@ -53,7 +53,7 @@ The [installation guide](INSTALL.md) covers new projects, existing applications 
 Pinning Groundworks as a development dependency gives every person and CI job the same version. Download the release archive and verify it:
 
 ```sh
-version=1.7.2
+version=1.8.0
 groundworks_download="$(mktemp -d)"
 cd "$groundworks_download"
 curl -fsSLO "https://github.com/gstangl/groundworks/releases/download/v$version/gstangl-groundworks-$version.tgz"
@@ -64,22 +64,22 @@ groundworks_source="$groundworks_download/package"
 cd -
 ```
 
-A tagged checkout works the same way: `git clone --branch v1.7.2 --depth 1 https://github.com/gstangl/groundworks.git` and set `groundworks_source` to it.
+A tagged checkout works the same way: `git clone --branch v1.8.0 --depth 1 https://github.com/gstangl/groundworks.git` and set `groundworks_source` to it.
 
 Then, in your project root (create a minimal `{ "private": true }` `package.json` first if there is none, so npm cannot install into a parent folder):
 
 <!-- install-example:start -->
 ```sh
 set -eu
-test "$(node -p 'require(process.argv[1]).version' "$groundworks_source/package.json")" = "1.7.2"
+test "$(node -p 'require(process.argv[1]).version' "$groundworks_source/package.json")" = "1.8.0"
 mkdir -p .groundworks/packages
 npm pack "$groundworks_source" --pack-destination .groundworks/packages --ignore-scripts
-npm install --save-dev --save-exact --ignore-scripts ./.groundworks/packages/gstangl-groundworks-1.7.2.tgz
+npm install --save-dev --save-exact --ignore-scripts ./.groundworks/packages/gstangl-groundworks-1.8.0.tgz
 npx --no-install groundworks --version
 ```
 <!-- install-example:end -->
 
-Expected: `1.7.2`. Commit `package.json`, the lockfile and `.groundworks/packages/` so others and CI can reinstall offline; keep `node_modules/` out of version control. The commands are for npm; with pnpm, Yarn or Bun use the equivalent local-archive dev dependency with lifecycle scripts disabled.
+Expected: `1.8.0`. Commit `package.json`, the lockfile and `.groundworks/packages/` so others and CI can reinstall offline; keep `node_modules/` out of version control. The commands are for npm; with pnpm, Yarn or Bun use the equivalent local-archive dev dependency with lifecycle scripts disabled.
 
 | Project | Command |
 |---|---|
@@ -208,12 +208,12 @@ Omit `--include-new` to keep a deliberately smaller selection. Renamed skills mo
 
 **Migrating from a pre-public beta.** Projects on an older 1.0 beta update with `groundworks update` like any other project, then review `groundworks skills migrate --include-new` before applying it. Releases before 1.0 use a different architecture; follow the legacy section of [INSTALL.md](INSTALL.md#legacy-migration-0x-is-a-different-architecture).
 
-## Companions
+## Browser feedback and previews
 
-Both are optional and offered once during agent-guided installation.
+Groundworks includes Nudge. Activate it once on the computer running the projects. Portless remains optional.
 
 - **[Portless](https://github.com/vercel-labs/portless)** gives each worktree a stable, named local preview URL, so parallel agents can hand over recognizable previews. It is installed as an exact project dev dependency and needs Node 24 or later. Opt out with `"groundworks": { "portless": false }` in `package.json`. See [local previews](kit/docs/groundworks/previews.md).
-- **[Groundworks Nudge](https://github.com/gstangl/nudge-extension)** is a browser extension and local bridge. With it, the sandbox side bar sends your chosen variant straight to the agent, and any element you mark in a preview reaches the agent with its context. One bridge serves all projects on a machine; Groundworks reuses an existing installation. Without Nudge, the side bar copies your choice for you to paste into the chat.
+- **[Groundworks Nudge](nudge/INSTALL.md)** uses one browser extension and local bridge. Run `groundworks nudge setup` once after installing Groundworks. The next Nudge watcher synchronizes an opted-in Homebrew runtime after `brew upgrade groundworks`. A private Vite app preview can load the same toolbar on another device through the authenticated preview gateway. With it, the sandbox side bar sends your chosen variant straight to the agent, and any element you mark in a preview reaches the agent with its context. One bridge serves all projects on a machine; Groundworks reuses an existing installation. Without Nudge, the side bar copies your choice for you to paste into the chat.
 
 ## Feedback
 
@@ -252,6 +252,14 @@ groundworks sandbox connect --remove   # remove it for good
 ```
 
 Set `GROUNDWORKS_NO_CHAT_CARD=1` before the first command to prevent the registration. An existing entry named `groundworks` is never replaced. For another chat app, add the command `groundworks sandbox mcp` as a local MCP server yourself.
+
+### Local drafts in chat
+
+The same MCP server includes **Groundworks TipTap**. MCP Apps hosts show drafts in a compact editor. Ask the agent to create a draft, or reopen a saved one. Typing stays in the card until you choose **Save**. The host can ask you to confirm a save. Saving checks the revision so an agent's update cannot silently replace a version you were editing.
+
+Drafts and prior revisions are stored on the machine running Groundworks in `~/.groundworks/drafts`. Export gives the subject, Markdown and formatted HTML. An agent can use either body format when creating a separate mail draft with a connected mail tool. The editor itself needs no mail account or external service.
+
+The distributed card and its format converters are bundled. Run `npm run build:draft-editor` after editing their source.
 
 The agent then shows a round with the tool `show_sandbox_round` after `groundworks sandbox ready`. Choose one or more variants, say what should change if you like, and press the button. The plug at the foot of the card tells you where the choice goes: with a `groundworks-portless` preview and its [watcher](kit/docs/groundworks/sandbox.md#connect-nudge) connected it becomes a Nudge order that you can take back, otherwise it becomes a message in this chat. The chat app may ask you to confirm each send. Chats without cards show the round as a list.
 

@@ -1,6 +1,6 @@
 {
   "name": "@gstangl/groundworks",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "A lean kit for agentic engineering: one AGENTS.md, contracts as data, an assurance ladder, a fresh-session verifier and deterministic checks.",
   "type": "module",
   "private": false,
@@ -23,7 +23,20 @@
     "README.md",
     "INSTALL.md",
     "VISION.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "nudge/agent",
+    "nudge/bridge",
+    "nudge/extension",
+    "nudge/LICENSE",
+    "nudge/INSTALL.md",
+    "nudge/scripts/package-runtime.mjs",
+    "nudge/scripts/package-safari.mjs",
+    "nudge/scripts/safari-manifest.json",
+    "nudge/SAFARI.md",
+    "!nudge/bridge/native-host-wrapper.sh",
+    "!nudge/extension/version.txt",
+    "nudge/README.md",
+    "nudge/CHANGELOG.md"
   ],
   "engines": {
     "node": ">=20"
@@ -35,7 +48,10 @@
     "test:sandbox-browser": "node tests/browser/sandbox.mjs && node tests/browser/sandbox-hmr.mjs && node tests/browser/sandbox-pages.mjs && node tests/browser/sandbox-phone.mjs && node tests/browser/sandbox-print.mjs && node tests/browser/sandbox-card.mjs",
     "sandbox:preview": "node scripts/trials/sandbox-preview.mjs",
     "test:report-browser": "node tests/browser/system-report.mjs",
-    "test:technical-errors-browser": "node tests/browser/technical-errors.mjs"
+    "test:technical-errors-browser": "node tests/browser/technical-errors.mjs",
+    "test:nudge": "npm --prefix nudge/bridge ci --ignore-scripts && npm --prefix nudge/test ci --ignore-scripts && npm --prefix nudge/test run test:ci",
+    "build:draft-editor": "node scripts/build-draft-editor.mjs",
+    "test:draft-editor-browser": "node tests/browser/draft-editor.mjs"
   },
   "repository": {
     "type": "git",
@@ -50,11 +66,18 @@
     "contracts"
   ],
   "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
     "astro": "7.5.2",
+    "esbuild": "0.28.2",
+    "lucide-static": "1.95.0",
     "marked": "18.1.2",
     "playwright": "1.63.0",
     "portless": "0.15.7",
+    "sanitize-html": "2.19.0",
     "turbo": "2.11.14",
+    "turndown": "7.2.5",
     "vite": "8.4.4"
   }
 }

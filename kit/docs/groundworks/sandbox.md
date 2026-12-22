@@ -54,7 +54,7 @@ Explanations belong in `panel`: `title`, `text`, five `points` maximum, and `con
 
 ## Connect Nudge
 
-Invoking the sandbox skill opts into Nudge. Follow [Nudge's guide](https://github.com/gstangl/nudge-extension/blob/main/agent/NUDGE-SKILL.md#arm-the-session) before building. Arm with the sandbox title and worktree. Verify ownership of the preview route; renew expired watchers. Preserve existing prompts. Report unavailability and continue. Installation needs consent.
+Invoking the sandbox skill opts into Nudge. Follow [Nudge's guide](https://github.com/gstangl/groundworks/blob/main/nudge/agent/NUDGE-SKILL.md#arm-the-session) before building. Arm with the sandbox title and worktree. Verify ownership of the preview route; renew expired watchers. Preserve existing prompts. Report unavailability and continue. Installation needs consent.
 
 ## Choosing for the agent
 
