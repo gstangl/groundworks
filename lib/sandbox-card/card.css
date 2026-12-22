@@ -70,6 +70,12 @@ kbd { flex: none; display: inline-grid; place-items: center; min-width: 22px; he
 .tile[aria-pressed=true] .name { font-weight: 500; }
 .tile[aria-pressed=true] svg { opacity: 1; }
 
+/* The person's own words go with the choice; the field grows with them. */
+.comment { padding: 4px var(--edge) 6px; }
+.comment textarea { display: block; width: 100%; min-height: 44px; max-height: 116px; margin: 0; padding: 12px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--deep); color: var(--on); font: 400 16px/18px var(--sans); resize: none; field-sizing: content; }
+.comment textarea::placeholder { color: var(--on-3); opacity: 1; }
+.comment textarea:focus { outline: none; border-color: var(--on-3); }
+
 /* Every letter in reach; a chosen one carries the same ring as its picture. */
 .actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px var(--edge) 12px; }
 .actions .detail { display: none; }
@@ -95,6 +101,7 @@ kbd { flex: none; display: inline-grid; place-items: center; min-width: 22px; he
 .sent p { flex: 1; min-width: 0; text-wrap: balance; }
 .sent p > * { display: block; }
 .sent p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--on-2); }
+.sent q { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--on-2); }
 .undo { flex: none; min-height: 44px; white-space: nowrap; color: var(--on-2); text-decoration: underline dashed var(--panel-4); text-underline-offset: 4px; }
 .undo:hover { color: var(--on); }
 
@@ -125,6 +132,7 @@ footer a { margin-left: auto; text-decoration: underline dashed var(--panel-4); 
 @container (min-width: 420px) {
   .fold, footer a { min-height: 36px; }
   .send, .final, .undo { height: 38px; min-height: 38px; }
+  .comment textarea { min-height: 38px; padding-block: 9px; font-size: 13px; }
   .thumbs { gap: 6px; }
   .thumbs .frame { width: 61px; }
   .thumbs .frame + .frame { margin: 0; }

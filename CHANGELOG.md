@@ -4,6 +4,11 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.7.2
+
+- The chat card has a field for a comment. What should change goes with the choice, into the Nudge order or the chat message, and comes back when you take the order back.
+- The chat card no longer asks for permission while it stands in the chat. It reads its round as an MCP resource instead of calling a tool; T3 Code confirmed that tool every ten seconds in projects with a permission rule for any MCP tool. Only sending and taking back can still ask.
+
 ## 1.7.1
 
 - The chat card shows rounds of projects with their own sandbox kit. Fields the card never uses, such as the capture state or a history in another form, no longer keep a session out; names, descriptions, links and readiness stay checked. A session that cannot be shown is refused with the reason instead of “holds no session”.
