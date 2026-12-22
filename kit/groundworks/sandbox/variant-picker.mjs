@@ -71,7 +71,8 @@ export const stepOrder = (variants, page = '')=>
 
 /**
  * The link to a variant: its own page (`href`), or its page with its parameter set — other parameters kept, so a
- * choice made on one page travels to the next; the hash dropped. `base` is the current address, `page` this page.
+ * choice made on one page travels to the next. Use the variant's declared fragment in place of the previous
+ * page's hash. `base` is the current address, `page` this page.
  */
 export function variantHref(v, param = 'variante', base= location.href, page = '', own= [], variants= []){
   if (v.href) return new URL(safeLink(v.href), sessionBase(base, page)).href
@@ -86,8 +87,8 @@ export function variantHref(v, param = 'variante', base= location.href, page = '
   for (const route of variants) for (const key of new URLSearchParams(route.route ?? '').keys()) u.searchParams.delete(key)
   for (const [key, value] of new URLSearchParams(v.route ?? '')) u.searchParams.set(key, value)
   u.searchParams.set(v.param ?? param, v.key)
-  u.hash = ''
-  return u.pathname + u.search
+  u.hash = v.shot?.startsWith('#') ? v.shot : ''
+  return u.pathname + u.search + u.hash
 }
 
 export function sessionBase(base, page = '') {
@@ -1036,7 +1037,7 @@ export function mountVariantPicker(opts){
       : mute ? ['none', 'Nudge is not answering: reload the page', 'Nudge is not answering: reload the page, or the choice is only copied']
       : !bridgeUp ? ['none', 'Nudge on, bridge not reachable', 'Bridge not reachable: the order waits in Nudge until it is back']
       : source === 'pending' || source === 'failed' ? ['none', `Nudge bridge: tab ${source === 'pending' ? 'registering' : 'not registered'}`, 'Wait for this tab to register, or copy the choice for chat']
-      : !agentName ? ['idle', 'No agent connected', 'No agent is listening: the order waits until one picks it up']
+      : !agentName ? ['idle', 'No agent connected · ask the agent to reconnect', 'Ask the agent to reconnect Nudge for this sandbox. Copy the choice to chat if it needs to reach them now.']
       : agentWake === 'pull' ? ['idle', `Agent: ${agentName} · next turn`, `${agentName} reads this on its next turn`]
       : ['agent', `Agent: ${agentName}`, `Goes to ${agentName}`]
     el.dataset.link = link
@@ -1511,7 +1512,7 @@ export function mountVariantPicker(opts){
     if (v.key === current) return
     const to = new URL(href(v), location.href)
     const state = history.state && typeof history.state === 'object' ? history.state : {}
-    history.pushState({ ...state, svp: v.key }, '', to.origin === location.origin ? to.pathname + to.search : location.href)
+    history.pushState({ ...state, svp: v.key }, '', to.origin === location.origin ? to.pathname + to.search + to.hash : location.href)
     become(v.key)
   }
   // Back and Forward walk the variants shown, without loading the bar.

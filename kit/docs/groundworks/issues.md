@@ -16,6 +16,10 @@ Add **Preserve** for important unchanged behavior, **Open decisions** for unreso
 
 Use [demonstrable slices](engineering-methods.md#shape-larger-work-and-interfaces) for larger work. Retain reasons for deferred, delivered or rejected scope. Distinguish defects from missing protection or proof and identify [target blockers](contracts.md#release-disposition). Reuse matching tickets. Report-only work creates none. Without access, leave a draft.
 
+## Prioritize open work
+
+Use the Eisenhower matrix in `groundworks-ticket`. Read current tracker state, decisions, checks and reviews. Link related work and name remaining scope. Report uncertainty, blockers and next steps. Tracker changes and implementation require their own authority.
+
 ## Cold-reader rule
 
 Before publishing, check that someone without the conversation can locate each decision, reproduce the observation or understand its limits, derive the same tests, find current evidence and identify open choices and next steps. Verify essential links and summarize inaccessible sources safely. Exclude secrets and private data.

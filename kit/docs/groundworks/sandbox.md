@@ -48,27 +48,31 @@ The dark bar moves full-width fixed layers aside. `destroy()` restores the page.
 
 On phones and under 760 px it is a dark top bar: arrows step, the menu holds the rest. Designs get own viewports; capture with `--width 390`.
 
-Explanations belong in `panel`: `title`, `text`, five `points` maximum, and `controls`: `select` (`options`, `value`, `onChange`), `button` (`onClick`) or `copy` (`text()`). `refreshPanel()` updates it. Legacy `sandboxNote()` content moves into the sheet. The bar shows and copies the current ID.
+Explanations belong in `panel`: `title`, `text`, five `points` maximum, and `controls`: `select` (`options`, `value`, `onChange`), `button` (`onClick`) or `copy` (`text()`). `refreshPanel()` updates it. The bar shows and copies the current ID.
 
 `onSelect(key)` repaints same-page variants; others open in a stage frame. Address and history follow. `sandbox:stage` lets pages pause. Keep `*.picker.mjs` `blocking="render"` in `<head>`, separate from experiment imports. Starter shells stage variants with `frameHost: true`; `false` keeps the opened page native.
 
 ## Connect Nudge
 
-Invoking the sandbox skill opts into Nudge. Follow [Nudge's setup and watcher guide](https://github.com/gstangl/nudge-extension/blob/main/agent/NUDGE-SKILL.md#arm-the-session) before building. Arm with the sandbox title and worktree. Verify ownership of the preview route; renew expired watchers. Preserve existing prompts. Report unavailability and continue. Missing components follow Nudge's installation consent.
+Invoking the sandbox skill opts into Nudge. Follow [Nudge's guide](https://github.com/gstangl/nudge-extension/blob/main/agent/NUDGE-SKILL.md#arm-the-session) before building. Arm with the sandbox title and worktree. Verify ownership of the preview route; renew expired watchers. Preserve existing prompts. Report unavailability and continue. Installation needs consent.
 
 ## Choosing for the agent
 
-Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The drawer shows each order's progress; a pill copies `Nudge #<n>` for the chat. Pressing an open order's text withdraws it. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
+Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The drawer shows each order's progress; a pill copies `Nudge #<n>` for the chat. Pressing an open order's text withdraws it. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. If `groundworks sandbox mcp` is connected, show each ready round once with `show_sandbox_round` and its verified link. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
 
-In the first agent-client update, name the sandbox title, stable `sbx:<id>`, durable order ID and source preview URL. For another round, append with `sandbox round --nudge <durable-id>` when variants are planned. Read the durable ID with `groundworks-nudge show`; toolbar numbers can be reused.
+Read orders with `groundworks-nudge show <durable-id>` to acknowledge pickup, including when a hook names the inbox file. Report sandbox, `sbx:<id>`, order and preview. Append planned rounds with `sandbox round --nudge <durable-id>`.
+
+## Round link
+
+End round reports with one titled session link. Prefer configured private HTTPS. Verify the destination renders the round on the recipient's device when available. Label local-only links.
 
 Titles never change the session's `id`. Resolve a pasted `sbx:` ID within the matching worktree by `id`, else folder, then variant key. Ask on none or several.
 
 ## Overview and capture
 
-`/sandbox/` lists sessions from every git worktree, labelled by task/branch and `sbx:` ID. Known task preview addresses link to their checkout; unknown ones stay visibly unavailable.
+`/sandbox/` lists sessions by worktree, task and `sbx:` ID. Known preview addresses link to their checkout.
 
-Use `groundworks-portless` as the binding default unless an explicit alternative is authorized. On failure, report exact command and error, repair or use owner input before direct serving. Never fall back silently. Select the static server port with `PORT` or `--port`.
+Use `groundworks-portless` as the binding default unless an explicit alternative is authorized. On failure, report exact command and error, repair or use owner input before direct serving. Never fall back silently. Port: `PORT` or `--port`.
 
 Capture states as `public/variants/<key>.webp`:
 
@@ -76,7 +80,7 @@ Capture states as `public/variants/<key>.webp`:
 node groundworks/sandbox/capture.mjs <preview-url> sandbox/navigation/public/variants
 ```
 
-Capture writes 320×200 previews without the bar. `shot` supplies query/hash state; `shotAt` a scroll target. Capture new or changed variants. Init/adopt preserve existing files; reconcile copied assets on update.
+Capture writes 320×200 previews. `shot` supplies query/hash state; hash shots also open when selected. `shotAt` sets capture scroll. Reconcile assets on update.
 
 ## Print documents
 

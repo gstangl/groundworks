@@ -8,6 +8,8 @@ Identify what the person wants to understand, decide or explore. Read relevant e
 
 ## Work the decision tree
 
+When a project declares a directory of advisory briefs, read the relevant permitted briefs and use their evidence in the recommendation. Honor explicit role choices and explain material disagreement. A brief supplies context in the current conversation. Preserve the project's separate requirements for independent review.
+
 Treat decisions as a tree of prerequisites. In each round, ask questions whose prerequisites are already known and which can be answered independently. Keep dependent questions for a later round, then reshape the tree from the answers. Keep rounds manageable for the person and the available question interface.
 
 Challenge assumptions rather than seeking agreement. Compare plausible alternatives and explain their consequences. Give an opinionated recommendation with its reason and uncertainty; invite disagreement. Test broad statements against concrete examples, awkward cases and counterexamples. Use the person's language and domain vocabulary. Resolve overloaded terms explicitly, such as whether “finished” means implemented, reviewed or accepted. Where explanations contradict observed code, surface both and ask which behavior is intended.

@@ -24,10 +24,9 @@ Projects activate it in their own workflows with `runs-on: [self-hosted, groundw
 
 Compare target consequences with `gate compare staging --to production`. `gate explain production` explains individual conditions. Neither operation creates release authority.
 
-Where staging policy allows it, pin the reviewed SHA and destination base
-while main advances. Recheck a moved destination or new relevant failures.
-Report the queued SHA, active check, wait and execution time separately.
-Use the project's scheduling policy.
+To qualify deployed staging revisions early and publish after one approval,
+use [production candidates](candidates.md). Report wait and execution time
+separately.
 
 ## Decisions
 

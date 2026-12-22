@@ -4,6 +4,8 @@ Use `groundworks-pull-request` for selected PRs or a bounded backlog. Prepare an
 
 First use without an execution decision, or material workflow changes, follows [execution setup](pr-ci-setup.md). Reuse settled choices and required CI.
 
+For manual or recurring batches, use the [bounded batch playbook](pr-batches.md).
+
 ## Establish the queue
 
 Confirm repository, remote, target branch, merge rules and deployment effects. Inventory every open PR, including drafts, with pagination. Record selected PRs, permissions and conditions in existing task or PR records; later arrivals stay outside that batch unless requested. Read full diffs, discussions and linked intent. Distinguish actual dependencies, overlap and blockers. Process prerequisites first while continuing independent work. Preserve intentional stacked bases.

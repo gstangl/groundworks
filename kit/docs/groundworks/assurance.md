@@ -15,6 +15,10 @@ These are not mandatory workflow stages. Review or human acceptance does not imp
 
 Changed requirements, dependencies or output can invalidate evidence. `groundworks status` reports stale inputs and identifies source-bound local reuse after a base move; missing/stale evidence cannot establish present correctness. Reuse does not establish CI on the new revision. Identify CI by provider run and attempt: `CI=1` alone is self-asserted. A retry is not a first-attempt pass.
 
+## Review the cost and value of checks
+
+For a bounded retrospective, collect the existing local attempt timings, CI runs and review findings. Sum queue and execution time separately across all attempts, including retries. Link repeated observations of one defect to its existing issue or repair. Record the first evidenced detection, other detections, user impact, and open or repaired state. Mark test, environment and product failures separately and include known defects that checks missed. Keep unavailable timing or attribution visible as unknown. Compare the same checks and scope before proposing a cadence change.
+
 ## Reviewer independence
 
 Use a fresh review for security, data integrity, irreversible effects, evidence authority or owner-designated risk when judgment beyond tests is needed. Ordinary changes do not trigger fresh review automatically. Existing required review remains required. Write independent expectations and counterexamples; rerunning producer-written checks alone cannot assess their assumptions.

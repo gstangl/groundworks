@@ -24,7 +24,7 @@ Project-owned rulebooks, preferences, status, contracts, specifications, gate po
 
 ## Inspected plans and local reconciliation
 
-`upgrade plan --to <version> --output upgrade.json` and `upgrade apply upgrade.json` remain available for separately reviewed package plans. A tarball installation retains its npm file dependency on the retained `.groundworks/packages/` archive; preserve that archive for reinstalls and sharing.
+`upgrade plan --to <version> --output upgrade.json` and `upgrade apply upgrade.json` review a package plan separately. Keep the retained `.groundworks/packages/` tarball with its npm file dependency.
 
 Existing local commands retain their meaning:
 
@@ -33,7 +33,9 @@ groundworks update --plan --output update-plan.local.json --json
 groundworks update --apply update-plan.local.json --json
 ```
 
-They change no package dependency. Plans bind package sources, project root, selected manifest, baseline and affected bytes and modes. Changed inputs stop application. An unchanged repeat rewrites no managed file.
+Local plans bind package, project, manifest, baseline and affected files. Changed inputs stop application.
+
+For customized Markdown, run the target CLI with `update --plan --merge-from <old.tgz> --output merge.json`. Review the combined text before `update --apply merge.json`. Keep the old archive available.
 
 ## Recovery and migration
 
