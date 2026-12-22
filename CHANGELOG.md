@@ -4,7 +4,7 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
-## 1.7.0-beta.1
+## 1.7.0
 
 - Choose from a sandbox round without leaving the chat. In chats that show MCP Apps, such as T3 Code, the agent can open a finished round as a small dark card: all captured previews in one row, the letters below, one button to continue with your choice and one to make it final. A plug shows whether the Nudge bridge is running. With a connected agent the choice becomes an ordinary Nudge order, visible in the side bar and possible to take back; without one it is sent as a chat message. See [the round in the chat](README.md#sandbox-round-in-the-chat). Existing sandboxes work without changes.
 - The chat card sets itself up. After `brew upgrade groundworks`, the next Groundworks command registers it once as the MCP server `groundworks` with Claude Code and Codex, if they are installed, and says so. Later upgrades need nothing. `groundworks sandbox connect --remove` takes it back for good; `GROUNDWORKS_NO_CHAT_CARD=1` prevents it.
