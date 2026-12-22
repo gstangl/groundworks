@@ -4,6 +4,10 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.7.1
+
+- The chat card shows rounds of projects with their own sandbox kit. Fields the card never uses, such as the capture state or a history in another form, no longer keep a session out; names, descriptions, links and readiness stay checked. A session that cannot be shown is refused with the reason instead of “holds no session”.
+
 ## 1.7.0
 
 - Choose from a sandbox round without leaving the chat. In chats that show MCP Apps, such as T3 Code, the agent can open a finished round as a small dark card: all captured previews in one row, the letters below, one button to continue with your choice and one to make it final. A plug shows whether the Nudge bridge is running. With a connected agent the choice becomes an ordinary Nudge order, visible in the side bar and possible to take back; without one it is sent as a chat message. See [the round in the chat](README.md#sandbox-round-in-the-chat). Existing sandboxes work without changes.
