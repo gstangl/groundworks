@@ -6,6 +6,11 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
 
+## 1.9.0-beta.1
+
+- Mark elements directly in the Sandbox bar, including in same-origin variant frames. Numbered references go into the comment and travel with the choice when you send an order or copy it to chat.
+- Groundworks Nudge’s Option+C shortcut starts element picking. In the Sandbox it adds feedback to the bar’s comment. In ordinary app previews it opens the browser extension’s comment field after you pick an element.
+
 ## 1.8.0
 
 - Write and edit drafts in the chat with Groundworks TipTap. The existing Groundworks chat connection opens the editor with Lucide icons and locally bundled assets. Drafts are stored on the computer, and concurrent edits are kept for review.

@@ -7,17 +7,24 @@ const NUDGE_PLATFORM = globalThis.__nudgePlatform
 const LOCAL_TAB = /^https?:\/\/(localhost|127\.0\.0\.1|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+localhost)([:/]|$)/
 const tabActionStates = new Map()
 const defaultActionTitle = chrome.runtime.getManifest?.()?.action?.default_title ?? 'Groundworks Nudge'
-async function toggle(tab) {
+async function toggle(tab, pick = false) {
   const tabId = tab.id
-  try { await chrome.tabs.sendMessage(tabId, { type: 'nudge-toggle' }) }
+  try { await chrome.tabs.sendMessage(tabId, { type: 'nudge-toggle', ...(pick ? { pick } : {}) }) }
   catch {
     // A private preview owns its page toolbar. Only an explicit click or
     // shortcut can toggle it. No content script runs across the tailnet.
     if (/^https:\/\/[a-z0-9.-]+\.ts\.net:(?:2[4-9]|3[01])\d{3}\//.test(tab.url || '') && chrome.scripting) {
       await chrome.scripting.executeScript({
         target: { tabId },
-        func: () => document.querySelector('#__groundworks-nudge-host[data-nudge-extension="preview"]')
-          ?.dispatchEvent(new Event('groundworks-nudge:toggle')),
+        args: [pick],
+        func: (pick) => {
+          if (pick && document.querySelector('.svp [data-svp-mark]')) {
+            document.dispatchEvent(new Event('groundworks-nudge:mark'))
+            return
+          }
+          document.querySelector('#__groundworks-nudge-host[data-nudge-extension="preview"]')
+            ?.dispatchEvent(new CustomEvent('groundworks-nudge:toggle', { detail: { pick } }))
+        },
       }).catch(() => {})
       return
     }
@@ -35,7 +42,7 @@ chrome.action.onClicked.addListener(tab => tab?.id && toggle(tab))
 chrome.commands.onCommand.addListener(async (cmd) => {
   if (cmd !== 'toggle-nudge') return
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
-  if (tab?.id) await toggle(tab)
+  if (tab?.id) await toggle(tab, true)
 })
 importScripts('queue.js')
 NudgeQueue.install(chrome, NUDGE_PLATFORM)

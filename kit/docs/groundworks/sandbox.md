@@ -58,7 +58,9 @@ Invoking the sandbox skill opts into Nudge. Follow [Nudge's guide](https://githu
 
 ## Choosing for the agent
 
-Shift-click or use thumbnail checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject to the agent. Variants declare `data-nudge-unit` IDs as `sbx:<sandbox>/<key>`; buttons use `data-nudge-send`. The drawer shows each order's progress; a pill copies `Nudge #<n>` for the chat. Pressing an open order's text withdraws it. A question dialog blocks Nudge's wake. Without Nudge, copy the choice for chat. If `groundworks sandbox mcp` is connected, show each ready round once with `show_sandbox_round` and its verified link. `verdict` labels final or rejected variants. `?svp=off` hides the bar.
+Use **Mark element** or **Option+C** to add a numbered reference to the comment. Works in same-origin frames.
+
+Shift-click or use checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject. Declare `sbx:<sandbox>/<key>` units with `data-nudge-unit` and actions with `data-nudge-send`. The drawer shows progress and copies `Nudge #<n>`. Click an open order's text to withdraw. Question dialogs block Nudge. Without Nudge, copy for chat. With `groundworks sandbox mcp`, show ready rounds via `show_sandbox_round` with the verified link. Set `verdict` for final or rejected variants. `?svp=off` hides the bar.
 
 Read orders with `groundworks-nudge show <durable-id>` to acknowledge pickup, including when a hook names the inbox file. Report sandbox, `sbx:<id>`, order and preview. Append planned rounds with `sandbox round --nudge <durable-id>`.
 

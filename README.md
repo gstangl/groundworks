@@ -29,7 +29,7 @@ confirm the intended behavior, keep useful code, connect the important rules
 to tests and show me the result and what is still unproven.
 ```
 
-**Requirements:** Node.js 20 or later and Git. **License:** MIT, see [LICENSE](LICENSE). **Status:** stable, `1.8.0`.
+**Requirements:** Node.js 20 or later and Git. **License:** MIT, see [LICENSE](LICENSE). **Status:** prerelease, `1.9.0-beta.1`.
 
 The global command suits individual use. For teams and CI, [pin a project version](#manual-installation) so everyone runs the same release.
 
@@ -53,7 +53,7 @@ The [installation guide](INSTALL.md) covers new projects, existing applications 
 Pinning Groundworks as a development dependency gives every person and CI job the same version. Download the release archive and verify it:
 
 ```sh
-version=1.8.0
+version=1.9.0-beta.1
 groundworks_download="$(mktemp -d)"
 cd "$groundworks_download"
 curl -fsSLO "https://github.com/gstangl/groundworks/releases/download/v$version/gstangl-groundworks-$version.tgz"
@@ -64,22 +64,22 @@ groundworks_source="$groundworks_download/package"
 cd -
 ```
 
-A tagged checkout works the same way: `git clone --branch v1.8.0 --depth 1 https://github.com/gstangl/groundworks.git` and set `groundworks_source` to it.
+A tagged checkout works the same way: `git clone --branch v1.9.0-beta.1 --depth 1 https://github.com/gstangl/groundworks.git` and set `groundworks_source` to it.
 
 Then, in your project root (create a minimal `{ "private": true }` `package.json` first if there is none, so npm cannot install into a parent folder):
 
 <!-- install-example:start -->
 ```sh
 set -eu
-test "$(node -p 'require(process.argv[1]).version' "$groundworks_source/package.json")" = "1.8.0"
+test "$(node -p 'require(process.argv[1]).version' "$groundworks_source/package.json")" = "1.9.0-beta.1"
 mkdir -p .groundworks/packages
 npm pack "$groundworks_source" --pack-destination .groundworks/packages --ignore-scripts
-npm install --save-dev --save-exact --ignore-scripts ./.groundworks/packages/gstangl-groundworks-1.8.0.tgz
+npm install --save-dev --save-exact --ignore-scripts ./.groundworks/packages/gstangl-groundworks-1.9.0-beta.1.tgz
 npx --no-install groundworks --version
 ```
 <!-- install-example:end -->
 
-Expected: `1.8.0`. Commit `package.json`, the lockfile and `.groundworks/packages/` so others and CI can reinstall offline; keep `node_modules/` out of version control. The commands are for npm; with pnpm, Yarn or Bun use the equivalent local-archive dev dependency with lifecycle scripts disabled.
+Expected: `1.9.0-beta.1`. Commit `package.json`, the lockfile and `.groundworks/packages/` so others and CI can reinstall offline; keep `node_modules/` out of version control. The commands are for npm; with pnpm, Yarn or Bun use the equivalent local-archive dev dependency with lifecycle scripts disabled.
 
 | Project | Command |
 |---|---|
@@ -277,4 +277,4 @@ node "$(brew --prefix groundworks)/libexec/lib/tailnet/serve.mjs" "$sandbox_url"
 
 The host needs signed-in Tailscale with HTTPS and Serve enabled, a private HTTPS Portless proxy and an available tailnet port in 32000–39999. Share the printed link after checking the page. Stop with Ctrl+C. Local launches never enable sharing or change tailnet permissions.
 
-The same Tailscale user can open the link on another device without a browser extension. The shipped picker and Vite sandbox pages use the host's local Nudge bridge on port 4700 automatically. Verify the [watcher](kit/docs/groundworks/sandbox.md#connect-nudge) for that exact host. Check the recipient before sending. With no scoped watcher the picker offers copying. The relay supports declared choices, order status and withdrawal. Screenshot capture and element marking still use the local extension.
+The same Tailscale user can open the link on another device without a browser extension. The shipped picker and Vite sandbox pages use the host's local Nudge bridge on port 4700 automatically. Verify the [watcher](kit/docs/groundworks/sandbox.md#connect-nudge) for that exact host. Check the recipient before sending. With no scoped watcher the picker offers copying. The relay supports declared choices, including numbered element references in Sandbox comments, order status and withdrawal. Screenshot capture uses the local extension.

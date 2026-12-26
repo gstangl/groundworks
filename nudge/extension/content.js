@@ -92,7 +92,7 @@
   draw.setAttribute('class', 'draw')
   root.appendChild(draw)
   const composer = el('div', 'composer',
-    '<div class="tip"></div><div class="inner"><div class="layers"></div><div class="meta" title="Drag to move"></div><textarea placeholder="Nudge… (↩ send · ⇧↩ newline · Esc cancel · ⇧click add element · empty ↩ = numbered mark)"></textarea><div class="row"><button class="cancel">Cancel</button><button class="send">Send</button></div></div>')
+    '<div class="tip"></div><div class="inner"><div class="layers"></div><div class="meta" title="Drag to move"></div><textarea aria-label="Comment" placeholder="Nudge… (↩ send · ⇧↩ newline · Esc cancel · ⇧click add element · empty ↩ = numbered mark)"></textarea><div class="row"><button class="cancel">Cancel</button><button class="send">Send</button></div></div>')
   const feed = el('div', 'feed')
   // queue popover: click the pill badge -> read-only list of this route's open
   // prompts (what the count MEANS). No management UI on the page — resolving
@@ -181,8 +181,8 @@
   // A page that renders its own choice and feedback (a sandbox variant bar) declares
   // <html data-nudge-chrome="quiet">. Nudge stays ON there — the declared send and
   // the bridge work — but its toolbar, its markers and its toasts stay hidden until
-  // the user shows the toolbar: the toolbar icon or its shortcut toggles only that
-  // on such a page, and P/F bring it up with their tool (2026-11-18).
+  // the user shows the toolbar. On sandbox pages the shortcut starts the bar's
+  // own element picker when available; the icon still toggles Nudge's toolbar.
   const QUIET_KEY = 'groundworks-nudge-shown'
   const quietPage = () => document.documentElement.getAttribute('data-nudge-chrome') === 'quiet'
   let shownOnQuiet = false
@@ -2226,6 +2226,17 @@
       return
     }
     if (msg.type === 'nudge-toggle') {
+      if (msg.pick && quietPage() && document.querySelector('.svp [data-svp-mark]')) {
+        document.dispatchEvent(new Event('groundworks-nudge:mark'))
+        return
+      }
+      if (msg.pick && !quietPage()) {
+        if (mode === 'composing') { ta.focus(); return }
+        if (mode === 'drawing') return
+        if (mode === 'off') persistOff(false)
+        setMode(mode === 'picking' ? 'idle' : 'picking')
+        return
+      }
       // on a quiet page the icon shows or hides the toolbar; the bridge stays on
       if (quietPage() && mode !== 'off') {
         showOnQuiet(!shownOnQuiet)
@@ -2247,10 +2258,12 @@
     }
   }
   if (preview) {
-    const toggle = () => onCommand({ type: 'nudge-toggle' })
-    host.addEventListener('groundworks-nudge:toggle', toggle)
+    const toggle = pick => onCommand({ type: 'nudge-toggle', pick })
+    host.addEventListener('groundworks-nudge:toggle', event => toggle(event.detail?.pick))
     window.addEventListener('keydown', event => {
-      if (event.altKey && event.code === 'KeyC' && !event.repeat) { event.preventDefault(); toggle() }
+      if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyC' && !event.repeat) {
+        event.preventDefault(); toggle(true)
+      }
     })
     btnDraw.title = 'Freeform region without screenshot (F)'
   } else chrome.runtime.onMessage.addListener(onCommand)

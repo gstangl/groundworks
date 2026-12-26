@@ -92,7 +92,7 @@ when the intended label appears. Reload an already open tab.
 The serving Mac's bridge handles the private page even when the other device
 has no local bridge. The page owns its toolbar and delivery. Chrome's icon
 can toggle that toolbar on a recognized private preview after it has loaded.
-Option+C also works in the page.
+Option+C starts element picking in the page.
 
 Private previews support element picking, multi-select, DOM and style context,
 freeform coordinates, status, amendments and withdrawals. History is scoped
@@ -132,7 +132,8 @@ turn in a launcher while arming, so the launcher can identify its owner.
 
 | Action | How |
 |---|---|
-| Show/hide toolbar | `Alt+C` (`Option+C` on macOS), or click the Nudge icon in the browser toolbar. This does not lock the drag handle. A page that carries its own send (a sandbox's variant bar) stays connected while the toolbar is off. Off is local to that browser installation; it does not turn the other browser off |
+| Groundworks Nudge | `Alt+C` (`Option+C` on macOS), then click an element to open its comment field. In the Sandbox the same shortcut marks the element in the bar's comment field. |
+| Show/hide toolbar | Click the Nudge icon in the browser toolbar. A Sandbox still sends while the toolbar is hidden. |
 | Move the toolbar | Drag the six-dot handle. Menus open above it when parked at the bottom; long lists scroll |
 | Prompt on an element | **Pick** → click the element → type → `↩` |
 | Correct the level | after the click, chips show the parent elements (`td → tr → table`). Click the one you meant |
@@ -160,7 +161,7 @@ turn in a launcher while arming, so the launcher can identify its owner.
 | **green** | an agent session is armed. Without a tag it wakes by itself. With a *Pull* tag it reads on its next message |
 | **amber** | bridge is up, no agent is armed. Prompts are stored |
 | **red** | bridge unreachable. Prompts wait in the browser queue |
-| **grey** | toolbar switched off (`Alt+C`) |
+| **grey** | toolbar switched off (browser icon) |
 
 Click the dot for a one-line explanation of the current state.
 
