@@ -1,6 +1,6 @@
 // Docked variant picker for sandbox sessions. Portable source; see docs/groundworks/sandbox.md.
 import { icon as lucideSvg } from './icons.mjs'
-import { elementReference, pickSandboxElement, showElementNumber } from './element-mark.mjs'
+import { briefly, MARK_STYLE, mountMarks } from './element-mark.mjs'
 import { safeLink, sandboxId } from './session.mjs'
 export { sandboxId }
 function ensureFonts() {
@@ -29,6 +29,9 @@ function ensureFonts() {
  * `onSelect`; any other variant opens on the stage, a frame beside the bar, while the address moves along. The page
  * opened is the page itself, so tools that run in the top frame only (Nudge) keep working there; `frameHost` shells
  * show every variant on the stage and never run the experiment themselves.
+ *
+ * MARKING. A small toolbar on the result marks a spot, an element or a dragged area, and asks what applies to it: keep,
+ * change, move or remove. The marks travel as text in the comment (element-mark.mjs), so they need no Nudge.
  *
  * ON A PHONE there is no room beside the result. The bar is one dark line on top that names the variant and steps
  * through its round; everything else stands behind its menu button, over the whole window. The result always shows on
@@ -258,7 +261,7 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp__row[data-verdict="rejected"] .svp__label { text-decoration: line-through; text-decoration-color: var(--svp-faint); }
 /* the send drawer: what is chosen, what should change, and what the agent is asked */
 .svp[data-choosing] .svp__panel { display: none; }
-.svp[data-choosing] .svp__list { padding-bottom: 240px; }
+.svp[data-choosing] .svp__list { padding-bottom: max(240px, var(--svp-send-room, 0px)); }
 .svp__send, .svp__sent { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 10px; max-height: 60%; overflow: auto; padding: 14px 18px 16px;
   border-radius: 14px 14px 0 0; box-shadow: 0 -18px 22px -22px rgba(0,0,0,.9); animation: svp-sheet-in var(--svp-slow) var(--svp-ease); scrollbar-width: thin; }
 .svp__send { background: var(--svp-deep); }
@@ -267,9 +270,7 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp .svp__send-clear { padding: 2px 6px; border-radius: 6px; font-size: 12px; font-weight: 365; color: var(--svp-ink-3); }
 .svp .svp__mark { display: inline-flex; align-items: center; gap: 5px; }
 .svp .svp__mark[aria-pressed="true"] { color: var(--svp-pick); }
-.svp__mark-status { position: absolute; bottom: 100%; right: 12px; max-width: calc(100% - 24px); pointer-events: none; margin: 0;
-  padding: 6px 10px; border: 1px solid var(--svp-rule); border-radius: 6px; background: var(--svp-deep); color: var(--svp-ink); font-size: 12px; }
-.svp__mark-status:empty, .svp:not([data-phone]) .svp__send .svp__mark { display: none; }
+.svp:not([data-phone]) .svp__send .svp__mark { display: none; }
 .svp[data-phone][data-selecting] .svp__hint .svp__mark { display: none; }
 .svp .svp__send-clear:hover { color: var(--svp-ink); background: color-mix(in srgb, var(--svp-ink) 8%, transparent); }
 .svp__send-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -420,7 +421,7 @@ html.svp-resizing, html.svp-resizing * { user-select: none; cursor: col-resize !
   scrollbar-width: thin; scrollbar-color: var(--svp-rule) transparent; animation: svp-sheet-in var(--svp-slow) var(--svp-ease); }
 .svp__panel[hidden] { display: none; }
 .svp:not([data-sheet-open]) .svp__panel { padding-bottom: 14px; }
-.svp[data-panel] .svp__list { padding-bottom: var(--svp-sheet-room, 120px); }
+.svp[data-panel]:not([data-choosing]) .svp__list { padding-bottom: var(--svp-sheet-room, 120px); }
 @keyframes svp-sheet-in { from { transform: translateY(24px); opacity: 0; } }
 .svp-sh__head { display: flex; align-items: flex-start; gap: 12px; }
 .svp-sh__badge { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 9px; background: var(--svp-ink); color: var(--svp-bg);
@@ -479,7 +480,7 @@ html.svp-phone .svp-host { transition: none; }
 html.svp-open .svp-host[data-on] { visibility: hidden; }
 .svp[data-phone] { --svp-hint-h: 48px; right: 0; bottom: auto; width: auto; height: var(--svp-h); border: 0; transition: none; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
 .svp[data-phone][data-open] { bottom: var(--svp-kb, 0px); height: auto; }
-.svp[data-phone]:not([data-open]) > :not(.svp__head) { display: none; }
+.svp[data-phone]:not([data-open]) > :not(.svp__head, .svp-mk) { display: none; }
 .svp[data-phone] .svp__edge, .svp[data-phone] .svp__info { display: none; }
 .svp[data-phone] .svp__head { height: var(--svp-h); gap: 0; border-bottom: 1px solid var(--svp-bg-2);
   padding: env(safe-area-inset-top, 0px) calc(4px + env(safe-area-inset-right, 0px)) 0 calc(4px + env(safe-area-inset-left, 0px)); }
@@ -668,12 +669,12 @@ export function mountVariantPicker(opts){
 
   let style = document.getElementById('svp-style')
   if (!style) { style = document.createElement('style'); style.id = 'svp-style'; document.head.appendChild(style) }
-  style.textContent = STYLE
+  style.textContent = STYLE + MARK_STYLE
 
   const label = `Sandbox${opts.session ? ` ${opts.session}` : ''}${bare ? ', not part of the result' : ': variants, not part of the result'}`
   const reset = o.onReset ? `<button class="svp__reset" type="button" data-svp-reset>${ic('rotate-ccw', 13)} ${esc(opts.resetLabel ?? 'Reset example')}</button>` : ''
   // On a phone the result can also be opened by itself: the whole screen, as the browser gives it to any page.
-  const markButton = `<button type="button" class="svp__send-clear svp__mark" data-svp-mark aria-pressed="false">Mark element</button>`
+  const markButton = `<button type="button" class="svp__send-clear svp__mark" data-svp-mark aria-pressed="false">Mark a spot</button>`
   const alone = `<a class="svp__alone" target="_blank" rel="noopener">Open without the bar ↗</a>`
   const homeLink = `<a class="svp__home" href="${esc(home)}">${ic('layers', 13)} All sessions</a>`
 
@@ -703,7 +704,9 @@ export function mountVariantPicker(opts){
     ${bare ? '' : `<section class="svp__send" data-nudge-scope aria-label="Give the choice to the agent" hidden>
       <div class="svp__send-head"><span class="svp__send-n"></span>${markButton}<button class="svp__send-clear" type="button" data-svp-clear>Clear choice</button></div>
       <div class="svp__send-chips"></div>
-      <textarea class="svp__send-text" data-nudge-text rows="2" aria-label="Comment" placeholder="What should change? (optional)"></textarea>
+      <textarea class="svp__send-text" rows="2" aria-label="Comment" placeholder="What should change? (optional)"></textarea>
+      <div class="svp-mk-list" role="group" aria-label="Marked spots" hidden></div>
+      <textarea data-nudge-text aria-hidden="true" tabindex="-1" hidden></textarea>
       <p class="svp__send-to" data-link="none" aria-live="polite"></p>
       <div class="svp__send-acts">${SEND_INTENTS.map((i, n) => `<button class="${n ? 'svp__send-alt' : 'svp__send-go'}" type="button" data-svp-send="${i.id}" data-nudge-send="${i.id}" data-nudge-send-label="${esc(i.label)}">${esc(i.label)}</button>`).join('')}</div>
       <button class="svp__send-clear" type="button" data-svp-anyway hidden>Send anyway</button>
@@ -720,7 +723,7 @@ export function mountVariantPicker(opts){
         <span class="svp__reach" data-link="none" aria-live="polite"></span><span class="svp__runtime"></span>${ic('chevron-up', 13)}
       </button><span class="svp__readiness" aria-live="polite" hidden></span>
       <a class="svp__thread" target="_blank" rel="noopener noreferrer" hidden></a>
-      ${markButton}<p class="svp__mark-status" role="status"></p>
+      ${markButton}
       <div class="svp__details" hidden></div></div>`}
     <button class="svp__info" type="button" data-svp-info hidden aria-label="Open the variant explanation" title="Explanation">${ic('info', 16)}</button>
     <nav class="svp__rail" aria-label="${bare ? 'Sandbox' : 'Variants of the round'}"></nav>
@@ -942,15 +945,15 @@ export function mountVariantPicker(opts){
   const actionRow = sendSec?.querySelector('.svp__send-acts')
   const sendActions = actionRow?.querySelectorAll('[data-svp-send]')
   const draftKey = `${chosenKey}:draft`
-  if (sendText) {
-    try { sendText.value = sessionStorage.getItem(draftKey) ?? '' } catch { /* private mode */ }
-  }
+  // What the agent gets: the comment and the marks as one text. This hidden field is what Nudge sends.
+  const order = sendSec?.querySelector('[data-nudge-text]')
   const saveDraft = ()=> {
     try {
-      if (sendText?.value) sessionStorage.setItem(draftKey, sendText.value)
+      if (order?.value) sessionStorage.setItem(draftKey, order.value)
       else sessionStorage.removeItem(draftKey)
     } catch { /* private mode */ }
   }
+  const setDraft = (text)=> { marks?.load(text); saveDraft() }
   const recovery = root.querySelector('.svp__recovery')
   const sentSec = root.querySelector('.svp__sent')
   const nowEl = root.querySelector('.svp__now')
@@ -1098,67 +1101,30 @@ export function mountVariantPicker(opts){
   try { gone = new Set(JSON.parse(localStorage.getItem(goneKey) ?? '[]')) } catch { /* private mode */ }
   const hide = (id)=> { gone.add(id); try { localStorage.setItem(goneKey, JSON.stringify([...gone].slice(-60))) } catch { /* private mode */ } }
   const sendState = (words)=> { const p = sendSec?.querySelector('.svp__send-state'); if (p) p.textContent = words }
-  const markStatus = root.querySelector('.svp__mark-status')
-  const markButtons = root.querySelectorAll('[data-svp-mark]')
-  const elementNumbers = new Map()
-  let stopPicking, sendingChoice
-  const pruneMarks = ()=> {
-    for (const [prefix, remove] of elementNumbers) {
-      if (sendText.value.split('\n').some(line => line.startsWith(prefix))) continue
-      remove(); elementNumbers.delete(prefix)
-    }
-  }
-  sendText?.addEventListener('input', () => { saveDraft(); pruneMarks() })
-  const stopMarking = (message = '')=> {
-    if (!stopPicking) return
-    const stop = stopPicking
-    stopPicking = null
-    stop()
-    for (const button of markButtons) { button.setAttribute('aria-pressed', 'false'); button.textContent = 'Mark element' }
-    markStatus.textContent = message
-  }
-  const startMarking = ()=> {
-    if (!sendText || sendingChoice) return
-    if (stopPicking) { stopMarking(); return }
-    const doc = onStage ? onStage.el.contentDocument : document
-    const key = onStage?.key ?? current
-    if (!doc?.body || !key || docEl.hasAttribute('data-svp-loading')) {
-      markStatus.textContent = doc ? 'Wait until the variant is visible to mark an element.' : 'Element marking needs a same-origin variant.'
-      return
-    }
-    if (folded && !phone) { folded = false; applyFold() }
-    if (phone) setOpen(false)
-    markStatus.textContent = 'Click or tap an element to mark it. Esc cancels.'
-    for (const button of markButtons) { button.setAttribute('aria-pressed', 'true'); button.textContent = 'Cancel marking' }
-    stopPicking = pickSandboxElement(doc, {
-      ignore: node => root.contains(node) || !!node.closest('.svp-menu'),
-      cancel: () => { stopMarking(); if (phone) setOpen(true) },
-      mark: element => {
-        stopMarking()
-        const numbers = [...sendText.value.matchAll(/^\[[A-Z]+ #(\d+)\]/gm)].map(match => Number(match[1]))
-        const number = Math.max(0, ...numbers.filter(Number.isSafeInteger)) + 1
-        const prefix = `[${key.toUpperCase()} #${number}] `
-        const ref = elementReference(element)
-        const line = `${prefix}${ref.label} — `
-        const before = sendText.value.trimEnd()
-        const start = before ? `${before}\n\n${line}` : line
-        const text = `${start}\n  Element: ${ref.location}`
-        if (text.length > 4000) {
-          markStatus.textContent = 'The comment is full. Shorten it before adding another mark.'
-          if (phone) setOpen(true)
-          return
-        }
-        sendText.value = text
-        saveDraft()
-        elementNumbers.set(prefix, showElementNumber(element, number))
-        if (!chosen.includes(key)) choose(key)
-        if (phone) setOpen(true)
-        sendText.focus({ preventScroll: true })
-        sendText.setSelectionRange(start.length, start.length)
-      },
-    })
-  }
-  if (sendText) document.addEventListener('groundworks-nudge:mark', startMarking)
+  let sendingChoice
+  const marks = sendText && mountMarks(root, {
+    view: ()=> {
+      if (docEl.hasAttribute('data-svp-loading')) return { problem: 'Wait until the variant is on screen to mark it.' }
+      if (!onStage) return { doc: document, key: current }
+      let doc = null
+      try { doc = onStage.el.contentDocument } catch { /* another origin */ }
+      return doc?.body ? { doc, key: onStage.key, frame: onStage.el } : { problem: 'This variant comes from another address and cannot be marked.' }
+    },
+    phone: ()=> phone,
+    busy: ()=> !!sendingChoice,
+    say: (words)=> sendState(words),
+    save: saveDraft,
+    choose: (k)=> { if (byKey(k) && !chosen.includes(k)) choose(k) },
+    visit: (k)=> { const v = byKey(k); if (!v) return false; setOpen(false); go(v); return true },
+    proceed: ()=> {
+      if (phone) setOpen(true)
+      else if (folded) { folded = false; applyFold() }
+      sendSec.querySelector('[data-svp-send]').focus()
+    },
+    pressed: (on)=> { for (const button of root.querySelectorAll('[data-svp-mark]')) button.setAttribute('aria-pressed', String(on)) },
+  })
+  const startMarking = ()=> { setOpen(false); marks.start() }
+  if (marks) document.addEventListener('groundworks-nudge:mark', startMarking)
   const keyOf = (unitId)=> unitId.slice(unitId.lastIndexOf('/') + 1)
   /** What the steps leave open about an order, in words; empty when they say it all. */
   const orderState = (x) => {
@@ -1251,8 +1217,8 @@ export function mountVariantPicker(opts){
       const over = finished(x)
       const check = over ? `<span class="svp__order-done" title="${esc(state)}">${ic('check', 18)}<span class="svp-sr">${esc(state)}</span></span>` : ''
       const words = canEdit
-        ? `<button class="svp__order-text" type="button" data-svp-edit="${esc(x.id)}" data-nudge-withdraw="${esc(x.id)}" title="Change: pulls the order back">${x.text ? `"${esc(x.text)}"` : 'Add a note'}</button>`
-        : x.text ? `<div class="svp__order-text" title="${esc(x.text)}">"${esc(x.text)}"</div>` : ''
+        ? `<button class="svp__order-text" type="button" data-svp-edit="${esc(x.id)}" data-nudge-withdraw="${esc(x.id)}" title="Change: pulls the order back">${x.text ? `"${esc(briefly(x.text))}"` : 'Add a note'}</button>`
+        : x.text ? `<div class="svp__order-text" title="${esc(x.text)}">"${esc(briefly(x.text))}"</div>` : ''
       const away = canEdit ? '' : `<button class="svp__order-x" type="button" data-svp-gone="${esc(x.id)}" aria-label="Hide" title="Hide">${ic('x', 13)}</button>`
       const action = `<div class="svp__order" data-state="${esc(x.state)}">
         <div class="svp__order-title">${check}${copy}<span class="svp__order-what">${esc(title)}</span>${x.state === 'copied' ? '' : `<span class="svp__order-id svp-sr">${esc(x.id)}</span>`}${away}</div>
@@ -1296,26 +1262,25 @@ export function mountVariantPicker(opts){
   const choiceWords = (b, text)=> `${b.dataset.nudgeSendLabel}: ${chosen.map(k => sandboxId(sandbox, k) ?? k).join(', ')}${text ? ` — ${text}` : ''}`
   const offerSend = (b)=> {
     if (held()) return
-    stopMarking()
+    marks?.rest()
     const copyFirst = !b.hasAttribute('data-nudge-send')
     if (!copyFirst && docEl.hasAttribute('data-nudge-send-ready')) {
       if (sendingChoice) return
       recovery.hidden = true
-      const draft = sendText.value
+      const draft = order.value
       failedWords = choiceWords(b, draft.trim())
       sendState('Sending …')
       return
     }
     const selection = chosen
-    const draft = sendText?.value ?? ''
+    const draft = order?.value ?? ''
     const text = draft.trim()
     const words = choiceWords(b, text)
     const copied = ()=> {
       note = { id: 'copied', intent: { id: b.dataset.svpSend, label: b.dataset.nudgeSendLabel }, text, units: selection.map((k) => ({ id: sandboxId(sandbox, k) ?? k, label: k })), state: 'copied', copyFirst }
-      if (chosen === selection && (sendText?.value ?? '') === draft) {
+      if (chosen === selection && (order?.value ?? '') === draft) {
         chosen = []
-        if (sendText) sendText.value = ''
-        saveDraft(); pruneMarks(); allowUnready = false
+        setDraft(''); allowUnready = false
       }
       paintChosen()
       clearTimeout(noteTimer); noteTimer = setTimeout(() => { note = null; paintChosen() }, 8000)
@@ -1328,7 +1293,7 @@ export function mountVariantPicker(opts){
     let r = {}
     try { r = JSON.parse(String(e.detail)) } catch { return }
     if (r.state === 'sending') {
-      sendingChoice = { button: e.target, selection: chosen, draft: sendText.value }
+      sendingChoice = { button: e.target, selection: chosen, draft: order.value }
       sendState('Sending …')
       return
     }
@@ -1344,16 +1309,16 @@ export function mountVariantPicker(opts){
     }
     if ((r.state !== 'sent' && r.state !== 'queued') || !r.id) return
     const b = e.target
-    const submitted = sendingChoice?.button === b ? sendingChoice : { selection: chosen, draft: sendText.value }
+    const submitted = sendingChoice?.button === b ? sendingChoice : { selection: chosen, draft: order.value }
     if (sendingChoice?.button === b) sendingChoice = null
     // Shown at once; Nudge's next status report replaces it with what the bridge knows.
     const state = r.state === 'queued' ? 'waiting' : r.wake === 'pull' ? 'received' : r.wake === 'push' ? 'working' : 'stored'
     if (!orders.some((x) => x.id === r.id)) orders.push({ id: r.id, label: r.label, agent: r.recipient, intent: { id: b.dataset.nudgeSend, label: b.dataset.nudgeSendLabel }, text: submitted.draft.trim(), units: submitted.selection.map((k) => ({ id: sandboxId(sandbox, k) ?? k, label: k })), state })
-    if (chosen === submitted.selection && sendText.value === submitted.draft) {
+    if (chosen === submitted.selection && order.value === submitted.draft) {
       chosen = []
-      sendText.value = ''
+      setDraft('')
     }
-    saveDraft(); pruneMarks(); allowUnready = false; recovery.hidden = true; paintReach()
+    allowUnready = false; recovery.hidden = true; paintReach()
     sendState('')
     paintChosen()
   })
@@ -1390,8 +1355,7 @@ export function mountVariantPicker(opts){
     const x = orders.find((y) => y.id === id)
     if (!x) return
     chosen = x.units.map((u) => keyOf(u.id)).filter((k) => byKey(k))
-    if (sendText) sendText.value = x.text
-    saveDraft(); pruneMarks()
+    setDraft(x.text)
     orders = orders.filter((y) => y.id !== id)
     sendState(`Pulling #${x.label ?? id} back …`)
     paintChosen()
@@ -1509,6 +1473,9 @@ export function mountVariantPicker(opts){
   noteWatch.observe(document.body, { childList: true, subtree: true })
   const sheetRo = new ResizeObserver(() => root.style.setProperty('--svp-sheet-room', `${panelSec.offsetHeight + 12}px`))
   sheetRo.observe(panelSec)
+  // The drawer grows with its marks; the last variants stay within reach above it.
+  const sendRo = new ResizeObserver(() => root.style.setProperty('--svp-send-room', `${sendSec.offsetHeight + 12}px`))
+  if (sendSec) sendRo.observe(sendSec)
   const onPanelChange = (e)=> {
     const select = e.target.closest?.('select[data-svp-ctl]')
     const control = select ? panelNow?.controls?.[Number(select.dataset.svpCtl)] : undefined
@@ -1538,6 +1505,7 @@ export function mountVariantPicker(opts){
     stages = [st, ...stages.filter((x) => x !== st)]
     trim()
     paintPanel()
+    marks?.refresh()
     dispatchEvent(new CustomEvent('sandbox:stage', { detail: { key: st.key } }))
   }
   /** The frame for a variant, loading out of sight if it is not there yet. */
@@ -1552,7 +1520,7 @@ export function mountVariantPicker(opts){
     // Right behind the one shown: a frame just asked for is the last to leave.
     stages.splice(onStage ? 1 : 0, 0, st)
     trim()
-    el.addEventListener('load', () => { st.ran = true; if (wanted === url && onStage !== st) showStage(st) })
+    el.addEventListener('load', () => { st.ran = true; if (wanted === url && onStage !== st) showStage(st); else if (onStage === st) marks?.refresh() })
     el.src = url
     document.body.append(el)
     return st
@@ -1609,12 +1577,13 @@ export function mountVariantPicker(opts){
   const become = (k)=> {
     const v = byKey(k)
     if (!v) return
-    stopMarking()
+    marks?.rest()
     current = k
     const nextRound = curRound = roundOf(v)
     if (nextRound !== shown) { shown = nextRound; paintList(0); paintRail() }
     paintSeg(); mark()
     show(v)
+    marks?.refresh()
     paintPanel()
     warmNext()
   }
@@ -1648,6 +1617,7 @@ export function mountVariantPicker(opts){
       if (!always && current === homeKey) leaveStage(); else if (byKey(current)) show(byKey(current))
       soon()
     }
+    marks?.rest(); marks?.refresh()
     paintPanel(); glide()
   }
   phoneMedia.addEventListener('change', onPhone)
@@ -1718,10 +1688,11 @@ export function mountVariantPicker(opts){
       else void navigator.clipboard.writeText(id).then(() => confirm('ID copied'), () => confirm('ID could not be copied'))
       return
     }
+    if (marks?.onClick(t)) return
     if (t.closest('[data-svp-mark]')) { startMarking(); return }
     const sel = t.closest('[data-svp-sel]')
     if (sel) { e.preventDefault(); choose(sel.dataset.svpSel); return }
-    if (t.closest('[data-svp-clear]')) { stopMarking(); chosen = []; allowUnready = false; recovery.hidden = true; sendState(''); paintChosen(); return }
+    if (t.closest('[data-svp-clear]')) { marks.rest(); chosen = []; allowUnready = false; recovery.hidden = true; sendState(''); paintChosen(); return }
     if (t.closest('[data-svp-anyway]')) { allowUnready = true; paintReadiness(); return }
     if (t.closest('[data-svp-dismiss-failed]')) { recovery.hidden = true; return }
     if (t.closest('[data-svp-copy-failed]')) {
@@ -1810,10 +1781,10 @@ export function mountVariantPicker(opts){
   // Keys whose keydown the bar kept: their keyup is the bar's too, wherever focus is by then.
   const keysInBar = new Set()
   const onKey = (e)=> {
-    const markKey = sendText && e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyC'
-    if (markKey || (e.key === 'Escape' && stopPicking)) {
+    // An open "Older", connection line or phone menu closes on Esc before a mark does.
+    if (!(e.key === 'Escape' && (menu || open || (details && !details.hidden))) && marks?.onKey(e)) {
       e.preventDefault(); keysInBar.add(e.code); e.stopImmediatePropagation()
-      if (!e.repeat) { if (markKey) startMarking(); else stopMarking() }
+      if (open) setOpen(false)
       return
     }
     if (e.key === 'Escape' && details && !details.hidden) {
@@ -2027,7 +1998,9 @@ export function mountVariantPicker(opts){
   makeRoom()
 
   paintSeg(); paintList(0); paintRail(); mark(); paintPanel(); paintChosen(); applyFold()
+  try { marks?.load(sessionStorage.getItem(draftKey) ?? '') } catch { /* private mode */ }
   if ((always || phone) && framed()) toStage(framed())
+  marks?.refresh()
   // The preview's own server: when it stops answering, the bar says so instead of new rounds quietly not arriving.
   // Locally and in development only, never under tests.
   const downEl = document.createElement('p')
@@ -2152,6 +2125,7 @@ export function mountVariantPicker(opts){
       chosen = chosen.filter((k) => byKey(k))
       checkCompleteness(); paintSeg(); paintList(0); paintRail(); mark(); paintChosen()
       if ((always || phone) && byKey(current)) show(byKey(current))
+      marks?.refresh()
       if (list) list.scrollTop = scroll
     }
     jumpToNewRound()
@@ -2161,8 +2135,7 @@ export function mountVariantPicker(opts){
 
   const self = { get current() { return current }, lift: 0, refreshPanel: paintPanel, destroy: () => {
     destroyed = true
-    stopMarking()
-    for (const remove of elementNumbers.values()) remove()
+    marks?.destroy()
     document.removeEventListener('groundworks-nudge:mark', startMarking)
     for (const img of thumbChecks) { img.onload = null; img.onerror = null }
     removeEventListener('message', onStageMessage); clearTimeout(warmTimer); clearInterval(liveTimer); clearInterval(readinessTimer)
@@ -2183,7 +2156,7 @@ export function mountVariantPicker(opts){
     resize = null
     watch.disconnect(); clearTimeout(roomTimer); for (const type of SETTLE) removeEventListener(type, soon, true); giveBack()
     for (const [note, nodes] of adopted) if (note.isConnected) note.append(...nodes)
-    noteWatch.disconnect(); readyWatch.disconnect(); detailSize?.disconnect(); clearInterval(askTimer); clearInterval(noticeTimer); clearTimeout(asked); document.removeEventListener('visibilitychange', onVisible); cancelAnimationFrame(noteFrame); sheetRo.disconnect(); root.removeEventListener('change', onPanelChange)
+    noteWatch.disconnect(); readyWatch.disconnect(); detailSize?.disconnect(); clearInterval(askTimer); clearInterval(noticeTimer); clearTimeout(asked); document.removeEventListener('visibilitychange', onVisible); cancelAnimationFrame(noteFrame); sheetRo.disconnect(); sendRo.disconnect(); root.removeEventListener('change', onPanelChange)
     segSize?.disconnect(); root.remove()
     docEl.classList.remove('svp-docked', 'svp-resizing', 'svp-phone', 'svp-open'); docEl.style.removeProperty('--svp-w'); docEl.style.removeProperty('--svp-h'); docEl.removeAttribute('data-nudge-chrome')
     // A picker that was already replaced leaves the current one's guard and announcement alone.

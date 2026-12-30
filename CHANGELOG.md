@@ -6,6 +6,14 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
 
+## 1.9.0-beta.2
+
+- Judge single spots of a sandbox variant. **Mark a spot** in the toolbar on the result, or Option+C, marks an element with a click or an area by dragging. For each spot you choose Keep, Change, Move with a target, or Remove, and can add a comment. The marks travel with the choice as text, survive a reload and come back when you take an order back. It works in the page, in same-origin variant frames and on phones. It replaces **Mark element**; existing references are still read.
+- `change start --no-install` prepares a checkout without installing dependencies, for work on source or text only. `change setup` installs them once they are needed. Apps with their own lockfile can be declared as `install_groups` in `groundworks/development.json`, so only the groups a task uses are installed.
+- Limit how many worktrees a clone keeps, with opt-in Git settings. New tasks and reviews wait for a free place, and free disk space is checked before a checkout is created. Released tasks whose pull request is verifiably merged are cleaned up; branches, open pull requests, active work and unclear files stay. See [local retention](kit/docs/groundworks/workspaces.md#local-retention). Without these settings nothing is removed or limited.
+- `check-run --then-shared <npm-script>` gives the exclusive slot back after the first command succeeds and then runs an independent npm script on the same clean revision. Repeat `--resource <key>` for shared checks that use the same port or data, so they do not overlap.
+- `check-run --shared --join-pending` lets identical checks that wait at the same time share one run and its result. A waiting check whose checkout changes leaves the queue.
+
 ## 1.9.0-beta.1
 
 - Mark elements directly in the Sandbox bar, including in same-origin variant frames. Numbered references go into the comment and travel with the choice when you send an order or copy it to chat.

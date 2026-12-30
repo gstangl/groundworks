@@ -238,8 +238,10 @@ def decide(request, exclusive, slots, waiting_file):
     if len(live_slots) >= max(1, int(request.get('capacity') or 1)):
         return False
     wanted_checkout = checkout_of(request['holder'])
-    if any(checkout_of(holder) == wanted_checkout for holder in live_slots.values()):
-        return False
+    resources = set(request['holder'].get('resources', []))
+    for holder in live_slots.values():
+        if checkout_of(holder) == wanted_checkout or not resources.isdisjoint(holder.get('resources', [])):
+            return False
     taken = {d.name for d in live_slots}
     index = next(i for i in range(len(taken) + 1) if str(i) not in taken)
     return claim(slots / str(index), request)

@@ -58,7 +58,7 @@ Invoking the sandbox skill opts into Nudge. Follow [Nudge's guide](https://githu
 
 ## Choosing for the agent
 
-Use **Mark element** or **Option+C** to add a numbered reference to the comment. Works in same-origin frames.
+**Mark a spot** (Option+C): click an element or drag an area, then Keep, Change, Move or Remove.
 
 Shift-click or use checkboxes to choose across rounds. Nudge sends Develop further, Final or Reject. Declare `sbx:<sandbox>/<key>` units with `data-nudge-unit` and actions with `data-nudge-send`. The drawer shows progress and copies `Nudge #<n>`. Click an open order's text to withdraw. Question dialogs block Nudge. Without Nudge, copy for chat. With `groundworks sandbox mcp`, show ready rounds via `show_sandbox_round` with the verified link. Set `verdict` for final or rejected variants. `?svp=off` hides the bar.
 

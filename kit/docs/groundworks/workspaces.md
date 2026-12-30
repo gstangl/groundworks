@@ -1,6 +1,6 @@
 # Workspace checks with Turborepo
 
-A project with several workspace packages can rerun only the package checks whose inputs changed and replay the rest from one cache shared by all of its worktrees. Groundworks uses [Turborepo](https://turborepo.com) for this as a pinned project development dependency; Groundworks itself stays free of runtime dependencies. A single-package project gains nothing from it.
+For multi-package projects, [Turborepo](https://turborepo.com) replays unchanged package checks across worktrees. It is a pinned project development dependency. Groundworks itself stays free of runtime dependencies.
 
 ## Set up
 
@@ -31,10 +31,35 @@ Turborepo hashes the files of each package and of its workspace dependencies. A 
 groundworks turbo audit --task test
 ```
 
-The audit executes the task in every selected package under observation, bypassing the cache, and reports each file read that the task's cache key does not cover, with the `inputs` declaration that adds it (`"$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/info.md"`). It exits 1 on a finding or a failed task. Run it after setup, after adding a check and when a cached result looks wrong; register it as a project check when the configuration changes often. Use `--filter <package>` to narrow it.
-
-Reads by the package manager itself, programs other than Node, environment variables, time and network are not compared. A partly unobserved package is reported as such, never as clean.
+Audit after setup, new checks or unexpected cache hits. It bypasses the cache, observes Node file reads and proposes missing inputs such as `$TURBO_DEFAULT$` and `$TURBO_ROOT$/docs/info.md`. Findings or failures exit 1. Scope with `--filter <package>`. Package managers, other runtimes, environment variables, time and network reads remain unobserved.
 
 ## Measure
 
-Compare a workspace check before and after setup on the same commit and machine: a cold run, a warm run after a one-file change and a run in a second worktree. Keep the recorded executed and replayed counts and durations in the project's notes. See [local parallelism](optimization.md#tune-local-parallelism) for the method.
+On one machine and revision, compare cold, one-file-change and second-worktree runs before and after setup. Record durations and executed/replayed counts per [local parallelism](optimization.md#tune-local-parallelism).
+
+## Local retention
+
+Use `change start --no-install` for source-only tasks. Keep shared dependencies in the root install. For separately locked apps add groups to `groundworks/development.json`.
+
+```json
+{"install_groups":[{"path":"website","apps":["public"],"install":["npm","ci","--prefix","website","--ignore-scripts"]}]}
+```
+
+Setup runs each selected group's command from the checkout root and checks its own manifest, lockfiles and `node_modules`. Keep writable installs isolated. Cache immutable packages or use verified copy-on-write snapshots. Review jobs should verify receipt transfer before retiring their clean checkout.
+
+Pin with `git worktree lock <path>`. Plan existing PRs with `change reconcile`. Clone settings are opt-in. Example for a large disk with a two-terabyte reserve
+
+```sh
+git config --local groundworks.autoCleanup true
+git config --local groundworks.maxActiveWorktrees 30
+git config --local groundworks.maxIdleWorktrees 15
+git config --local groundworks.minFreeGiB 1863
+git config --local groundworks.deferInstall true
+git config --local groundworks.sharedReceipts true
+```
+
+Active limits queue new tasks and reviews before allocation. Release writers promptly. Renew hourly. An optional `maxWorktrees` counts all linked registrations, including protected work. Direct Git operations bypass limits. Free space is checked before allocation and installation.
+
+New starts from main inspect three released tasks. With an idle target, inspect excess tasks, recorded PRs and releases older than a day. Completion from main checks that task immediately. Hosts can schedule `maintainTasks` from `lib/task-workflow.mjs`. Require a unique merged PR matching branch, tip, repository and main, and normal safety checks. Retain branches, active work, open PRs and unclear files regardless of budget. Without an idle target, only recorded PRs idle for a day qualify.
+
+Shared receipts append under the Git common directory at `groundworks/evidence/receipts.jsonl`. Historical ledgers remain readable. Preserve required exports. Store local sandbox choices with task state.

@@ -4,13 +4,13 @@ Use `groundworks-portless` for implementation; reuse existing work. Advice stays
 
 ## Prepare and resume
 
-Reuse the task ID, worktree or unique work record. Use `change list`; ask only when attribution remains ambiguous. New IDs: short English slugs, area first (`map-canvas-tiles`).
+Reuse the task ID, worktree or unique work record. Use `change list`; ask only when attribution remains ambiguous. Choose short English area-first IDs (`map-canvas-tiles`).
 
 ```sh
 groundworks change start <id> --title "Add the desired feature" --app apps/web --owner <host-session> --write --json
 ```
 
-Start prepares, claims, restores and returns bounded context. No server starts without `--app` or `--preview`; select an app when visual feedback needs one. Agents add `--detach`. `--no-preview` or a Portless exclusion disables serving. `change resume --brief` is read-only; `--max-bytes` bounds excerpts and names omissions.
+Reuse one checkout per task. Read-only analysis needs none. Start claims and prepares the checkout. For source-only work, `--no-install` defers setup, including environment copies. Run `change setup --task <id> --owner <session> --write` before using dependencies. For previews select an app and add `--detach`. `--no-preview` or Portless exclusions disable serving. Read-only `change resume --brief` reports omissions (`--max-bytes`).
 
 `--write` is required for preparation writes. New tasks use the profile's base or fetched `origin/main`, recording its exact SHA. Commit accepted framework adoption first; the selected base must include its dependency and environment-skill selection. Offline or stacked work selects `--base` explicitly. `--checkout <absolute-path>` adopts an existing feature checkout or this session's clean branchless editor checkout as `task/<id>`. Dirty main remains untouched. Continuations retain their base and files; do not rebase merely to resume. Add newly runnable apps with another `prepare --app`; existing app associations stay.
 
@@ -20,7 +20,7 @@ Linked worktrees share records under Git's common directory. Intent stays in exi
 
 Optional `groundworks/development.json` declares `schema_version: 1`, `base`, `apps` (path, optional id/name/script/route/source_adapter/namespace), `install` (argv), `env_files` (from/to) and `services`. Select affected apps from existing scripts/workspaces; unsupported workspace patterns need explicit app declarations.
 
-Setup restores existing dependencies with the project's package manager. Default npm/pnpm/bun restoration disables lifecycle scripts; declare an established install argv when needed. Exact repository-relative `file:` package artifacts and explicitly listed environment files are copied from main if missing, never all ignored files. Secrets stay out of reports. Services remain project-owned; declare shared use or isolated ports, data and start commands in existing setup guidance. Do not invoke global scripts that kill servers by port. A reproduced application failure does not prevent its own repair.
+Default npm/pnpm/bun setup disables lifecycle scripts. Declare [separate installs](workspaces.md#local-retention) for independently locked apps. Setup copies only missing repository-relative `file:` packages and declared environment files from main. Secrets stay out of reports. Document shared services or isolated ports, data and commands. Never kill servers by port. A reproduced app failure permits repair.
 
 ## Preview and browser
 
@@ -38,4 +38,4 @@ First PR: [execution setup](pr-ci-setup.md).
 
 Record `change state --task <id> --to paused|review-ready|completed --note "Next action" --write`, with `--owner` while claimed. After checks and scoped commits, `change pull-request --task <id> --validation "Actual check result"` prepares its PR; authorized `--write` marks it review-ready, pushes only its branch and creates or reuses its PR. PR publication does not merge or release.
 
-Cleanup is explicit from a retained checkout: `change cleanup --task <id> --write`. It verifies integration and retains dirty, active or unknown ignored work. It never force-removes a tree, deletes its branch or stops shared services. Retained branches and unrelated work leave task cleanup complete. Records survive retirement. Interrupted locks/setup require inspecting their original process before recovery; no blind PID kill or lock removal.
+[Local retention](workspaces.md#local-retention) or manual cleanup from a retained checkout: `change cleanup --task <id> --write`. It verifies integration and retains dirty, active or unknown ignored work. It never force-removes a tree, deletes its branch or stops shared services. Retained branches and unrelated work permit completion. Records survive retirement. Interrupted locks/setup require inspecting their original process before recovery; no blind PID kill or lock removal.
