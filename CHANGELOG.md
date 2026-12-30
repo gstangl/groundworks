@@ -6,6 +6,12 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
 
+## 1.9.0-beta.3
+
+- Marked spots stand as chips above the comment, in the form of the chosen variants: the number in the color of what applies, then your comment or the place. The explanations around them are gone, and the bar says whom a send reaches once, at its foot.
+- One click on the Groundworks Nudge icon shows or hides the toolbar of a private preview reliably, also while the page is still loading.
+- The Nudge toolbar has its own × to hide it. That also works when the browser extension hangs and its icon does nothing; the toolbar then returns with the next reload.
+
 ## 1.9.0-beta.2
 
 - Judge single spots of a sandbox variant. **Mark a spot** in the toolbar on the result, or Option+C, marks an element with a click or an area by dragging. For each spot you choose Keep, Change, Move with a target, or Remove, and can add a comment. The marks travel with the choice as text, survive a reload and come back when you take an order back. It works in the page, in same-origin variant frames and on phones. It replaces **Mark element**; existing references are still read.

@@ -91,7 +91,7 @@ Keep writing, invoke `/groundworks-nudge` in the serving worktree, then send
 when the intended label appears. Reload an already open tab.
 The serving Mac's bridge handles the private page even when the other device
 has no local bridge. The page owns its toolbar and delivery. Chrome's icon
-can toggle that toolbar on a recognized private preview after it has loaded.
+toggles that toolbar on a recognized private preview, even while it loads.
 Option+C starts element picking in the page.
 
 Private previews support element picking, multi-select, DOM and style context,

@@ -5,29 +5,56 @@ const NUDGE_PLATFORM = globalThis.__nudgePlatform
 // Register native activation before queue setup and decorative icon work.
 // A secondary initialization failure must not leave a visible, untoggleable UI.
 const LOCAL_TAB = /^https?:\/\/(localhost|127\.0\.0\.1|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+localhost)([:/]|$)/
+const PRIVATE_PREVIEW = /^(https:\/\/[a-z0-9.-]+\.ts\.net:(?:2[4-9]|3[01])\d{3})\//
 const tabActionStates = new Map()
 const defaultActionTitle = chrome.runtime.getManifest?.()?.action?.default_title ?? 'Groundworks Nudge'
+
+// Runs in Chrome's isolated world for the clicked document.
+function togglePrivatePreview(origin, pick) {
+  if (location.origin !== origin) return
+  if (pick && document.querySelector('.svp [data-svp-mark]')) {
+    document.dispatchEvent(new Event('groundworks-nudge:mark'))
+    return
+  }
+  const toolbar = () => document.querySelector('#__groundworks-nudge-host[data-nudge-extension="preview"]')
+  const dispatch = host => host.dispatchEvent(new CustomEvent('groundworks-nudge:toggle', { detail: { pick } }))
+  const host = toolbar()
+  if (host) { dispatch(host); return }
+  if (pick) return
+
+  // The page waits for its bridge status before mounting the toolbar. Keep at
+  // most one pending toggle in this document, so a second click cancels it
+  // and a navigation cannot carry it into the next page.
+  const pending = globalThis.__nudgePendingPreviewToggle
+  if (pending) {
+    pending.disconnect()
+    delete globalThis.__nudgePendingPreviewToggle
+    return
+  }
+  const observer = new MutationObserver(() => {
+    const host = toolbar()
+    if (!host) return
+    observer.disconnect()
+    delete globalThis.__nudgePendingPreviewToggle
+    dispatch(host)
+  })
+  observer.observe(document.documentElement, { childList: true })
+  globalThis.__nudgePendingPreviewToggle = observer
+}
+
 async function toggle(tab, pick = false) {
   const tabId = tab.id
+  const origin = PRIVATE_PREVIEW.exec(tab.url || '')?.[1]
+  if (origin && chrome.scripting) {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      args: [origin, pick],
+      func: togglePrivatePreview,
+    }).catch(error => console.warn('[groundworks-nudge] private preview activation failed', error))
+    return
+  }
   try { await chrome.tabs.sendMessage(tabId, { type: 'nudge-toggle', ...(pick ? { pick } : {}) }) }
   catch {
-    // A private preview owns its page toolbar. Only an explicit click or
-    // shortcut can toggle it. No content script runs across the tailnet.
-    if (/^https:\/\/[a-z0-9.-]+\.ts\.net:(?:2[4-9]|3[01])\d{3}\//.test(tab.url || '') && chrome.scripting) {
-      await chrome.scripting.executeScript({
-        target: { tabId },
-        args: [pick],
-        func: (pick) => {
-          if (pick && document.querySelector('.svp [data-svp-mark]')) {
-            document.dispatchEvent(new Event('groundworks-nudge:mark'))
-            return
-          }
-          document.querySelector('#__groundworks-nudge-host[data-nudge-extension="preview"]')
-            ?.dispatchEvent(new CustomEvent('groundworks-nudge:toggle', { detail: { pick } }))
-        },
-      }).catch(() => {})
-      return
-    }
     if (!LOCAL_TAB.test(tab.url || '')) return
     tabActionStates.delete(tabId)
     // Existing tabs can predate our content script. Leave their state intact.
@@ -44,6 +71,8 @@ chrome.commands.onCommand.addListener(async (cmd) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   if (tab?.id) await toggle(tab, true)
 })
+// The toolbar's own × asks whether the icon could bring it back.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => { if (msg.type === 'nudge-ping') reply({ ok: true }) })
 importScripts('queue.js')
 NudgeQueue.install(chrome, NUDGE_PLATFORM)
 const randomToken = () => crypto.randomUUID().replaceAll('-', '')

@@ -210,29 +210,22 @@ html.svp-resizing .svp-mk { transition: none; }
 .svp .svp-mk__quiet { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; margin-left: -8px; border-radius: 7px; color: var(--svp-ink-2); }
 .svp .svp-mk__quiet:hover { background: var(--svp-bg-2); color: var(--svp-ink); }
 .svp .svp-mk__done { height: 32px; padding: 0 14px; border-radius: 8px; background: var(--svp-ink); color: var(--svp-bg); font-weight: 600; }
-/* the marks as a list, in the drawer that sends them */
-.svp-mk-list { display: grid; gap: 6px; min-width: 0; font-size: 13px; }
+/* in the drawer that sends them, the marks are chips beside those of the chosen variants */
+.svp-mk-list, .svp-mk-list ol { display: contents; }
 .svp-mk-list[hidden] { display: none; }
-.svp-mk-list ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.svp-mk-list li { display: flex; align-items: flex-start; gap: 4px; min-width: 0; }
-.svp .svp-mk-list__go { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 9px; padding: 4px; margin-left: -4px; border-radius: 8px; text-align: left; }
-.svp .svp-mk-list__go:hover { background: color-mix(in srgb, var(--svp-ink) 7%, transparent); }
-.svp-mk-list .svp-mk__what { flex: 1; padding-top: 2px; }
-.svp-mk-list q { display: block; color: var(--svp-ink); quotes: none; white-space: pre-wrap; }
-.svp .svp-mk-list__x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: 2px; padding: 0; border-radius: 6px; color: var(--svp-ink-3); }
-.svp .svp-mk-list__x:hover { background: color-mix(in srgb, var(--svp-ink) 10%, transparent); color: var(--svp-ink); }
-.svp-mk-list summary { padding: 2px 0; cursor: pointer; color: var(--svp-ink-2); font-size: 12px; }
-.svp-mk-list pre { max-height: 180px; margin: 6px 0 0; overflow: auto; padding: 9px 10px; border-radius: 8px; background: var(--svp-bg); color: var(--svp-ink-2); font: 11.5px/1.5 var(--svp-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.svp .svp-mk-list__clear { justify-self: start; padding: 2px 6px; margin-left: -6px; border-radius: 6px; font-size: 12px; color: var(--svp-ink-3); }
-.svp .svp-mk-list__clear:hover { color: var(--svp-ink); background: color-mix(in srgb, var(--svp-ink) 8%, transparent); }
+.svp-mk-list li { background: color-mix(in srgb, var(--mk) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mk) 50%, transparent); }
+.svp .svp__send-chip .svp-mk-list__go { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; min-width: 0; color: inherit; }
+.svp .svp__send-chip .svp-mk-list__go:hover { background: none; }
+.svp-mk-list__go:hover .svp__send-name { text-decoration: underline; text-underline-offset: 2px; }
+.svp .svp-mk-list .svp__key { display: inline-flex; align-items: center; justify-content: center; gap: 3px; background: var(--mk); color: var(--mk-dark, #1d1503); }
+.svp-mk-list .svp__send-name { max-width: 210px; }
 .svp[data-phone] .svp-mk__bubble textarea { font-size: 16px; }
 .svp[data-phone] :is(.svp-mk__verdicts button, .svp-mk__quiet, .svp-mk__done) { height: 44px; }
 .svp[data-phone] .svp-mk__tool { min-width: 44px; height: 46px; }
 .svp[data-phone] .svp-mk__tool--named { padding: 0 10px; }
 .svp[data-phone] .svp-mk__tool--named svg { display: none; }
 .svp[data-phone] .svp-mk__spot .svp-mk__num::before { content: ''; position: absolute; inset: -10px; }
-.svp[data-phone] .svp-mk-list__x { width: 44px; height: 44px; }
-.svp[data-phone] :is(.svp-mk-list__clear, .svp-mk-list summary) { min-height: 44px; display: flex; align-items: center; }
+.svp[data-phone] .svp__send-chip .svp-mk-list__go { width: auto; height: 32px; }
 @media (prefers-reduced-motion: reduce) { .svp-mk { transition: none; } }
 `
 
@@ -296,7 +289,7 @@ export function mountMarks(bar, host) {
   }
 
   // ── painting ──
-  const describe = mark => `<b>${VERDICTS[mark.verdict].label}</b> ${esc(spoken(mark.label))}${mark.to ? ` <b>${mark.to.side}</b> ${esc(inner(mark.to.label))}` : ''}`
+  const describe = mark => `${esc(spoken(mark.label))}${mark.to ? ` <b>${mark.to.side}</b> ${esc(inner(mark.to.label))}` : ''}`
   const number = mark => `style="--mk:${VERDICTS[mark.verdict].color}"`
   const button = (act, label, glyph, { named = false, title = label, off = false, pressed } = {}) =>
     `<button type="button" class="svp-mk__tool${named ? ' svp-mk__tool--named' : ''}" data-mk="${act}" title="${title}"${named ? '' : ` aria-label="${label}"`}${pressed === undefined ? '' : ` aria-pressed="${pressed}"`}${off ? ' disabled' : ''}>${glyph ? icon(glyph, 17) : ''}${named ? `<span>${label}</span>` : ''}</button>`
@@ -317,7 +310,7 @@ export function mountMarks(bar, host) {
     const mark = of(openN)
     bubble.hidden = !mark || !!aiming || hidden || away
     if (bubble.hidden) { painted.delete(bubble); bubble.replaceChildren(); return }
-    fill(bubble, `<p class="svp-mk__what">${describe(mark).replace(/^<b>.*?<\/b> /, '')}</p>
+    fill(bubble, `<p class="svp-mk__what">${describe(mark)}</p>
       <div class="svp-mk__verdicts" role="group" aria-label="What applies to this spot?">${Object.entries(VERDICTS).map(([id, verdict]) => `<button type="button" data-mk="verdict:${id}" aria-pressed="${mark.verdict === id}" style="--mk:${verdict.color}">${icon(verdict.icon, 15)}${verdict.label}</button>`).join('')}</div>
       <textarea rows="2" aria-label="Comment on spot ${mark.n}" placeholder="${VERDICTS[mark.verdict].hint}"></textarea>
       <div class="svp-mk__foot"><button type="button" class="svp-mk__quiet" data-mk="remove:${mark.n}">${icon('trash-2', 15)}Delete mark</button><button type="button" class="svp-mk__done" data-mk="close">Done</button></div>`)
@@ -329,11 +322,10 @@ export function mountMarks(bar, host) {
     list.hidden = !marks.length
     if (list.hidden) { painted.delete(list); list.replaceChildren(); return }
     const several = new Set(marks.map(mark => mark.key)).size > 1
-    const reading = list.querySelector('details')?.open
-    fill(list, `<ol>${marks.map(mark => `<li><button type="button" class="svp-mk-list__go" data-mk="visit:${mark.n}" title="Show this spot"><span class="svp-mk__num" ${number(mark)}>${icon(VERDICTS[mark.verdict].icon, 12)}${mark.n}</span><span class="svp-mk__what">${several ? `<span class="svp__key">${esc(mark.key)}</span> ` : ''}${describe(mark)}${mark.note.trim() ? `<q>${esc(mark.note.trim())}</q>` : ''}</span></button><button type="button" class="svp-mk-list__x" data-mk="remove:${mark.n}" aria-label="Delete mark ${mark.n}" title="Delete mark">${icon('x', 14)}</button></li>`).join('')}</ol>
-      <details><summary>What the agent reads</summary><pre>${esc(carrier.value)}</pre></details>
-      <button type="button" class="svp-mk-list__clear" data-mk="clear">Delete all marks</button>`)
-    if (reading) list.querySelector('details').open = true
+    fill(list, `<ol>${marks.map(mark => {
+      const what = `${VERDICTS[mark.verdict].label}: ${spoken(mark.label)}${mark.to ? ` ${mark.to.side} ${inner(mark.to.label)}` : ''}`, note = mark.note.trim()
+      return `<li class="svp__send-chip" ${number(mark)}><button type="button" class="svp-mk-list__go" data-mk="visit:${mark.n}" title="${esc(note ? `${what}\n${note}` : what)}" aria-label="Show spot ${mark.n}. ${esc(what)}"><span class="svp__key">${icon(VERDICTS[mark.verdict].icon, 11)}${several ? `${esc(mark.key.toUpperCase())} ` : ''}${mark.n}</span><span class="svp__send-name">${esc(note || spoken(mark.label))}</span></button><button type="button" data-mk="remove:${mark.n}" aria-label="Delete mark ${mark.n}" title="Delete mark">${icon('x', 11)}</button></li>`
+    }).join('')}</ol>`)
   }
   const paint = () => { paintTools(); paintSpots(); paintList(); paintBubble() }
 
@@ -393,8 +385,8 @@ export function mountMarks(bar, host) {
 
   // ── the tool ──
   const say = message => { tip.textContent = message }
-  const hint = () => say(aiming ? `${touch ? 'Tap' : 'Click'} the target near the side where it should go. Esc cancels.`
-    : tool ? touch || host.phone() ? 'Tap an element, or drag a frame around an area.' : 'Click an element, or drag a frame around an area. ↑ takes the element around it.' : '')
+  // The frame under the pointer says what a press takes, and the arrow where a spot goes; a finger has no pointer.
+  const hint = () => say(aiming && touch ? 'Tap the target' : '')
   // The cursor says that a press marks; on a touch screen the finger draws instead of scrolling.
   let cursor = null
   const point = () => {
@@ -462,7 +454,6 @@ export function mountMarks(bar, host) {
     away: () => { use(false); openN = null; setAway(true); paint() },
     proceed: () => { rest(); for (const k of new Set(marks.map(mark => mark.key))) host.choose(k); host.proceed() },
     remove: n => { const mark = of(n); if (mark) { past.push({ gone: [mark] }); drop([mark]) } },
-    clear: () => { past.push({ gone: marks }); drop(marks) },
     open, close,
     verdict: id => {
       const mark = of(openN)

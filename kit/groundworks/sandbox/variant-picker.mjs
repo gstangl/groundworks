@@ -273,7 +273,8 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp:not([data-phone]) .svp__send .svp__mark { display: none; }
 .svp[data-phone][data-selecting] .svp__hint .svp__mark { display: none; }
 .svp .svp__send-clear:hover { color: var(--svp-ink); background: color-mix(in srgb, var(--svp-ink) 8%, transparent); }
-.svp__send-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.svp__send-picked { display: flex; flex-wrap: wrap; gap: 6px; }
+.svp__send-chips { display: contents; }
 .svp__send-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 3px 4px; border-radius: 8px; font-size: 12px; color: var(--svp-ink);
   background: color-mix(in srgb, var(--svp-pick) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--svp-pick) 60%, transparent); }
 .svp__send-chip .svp__key { background: var(--svp-pick); color: var(--svp-deep); }
@@ -289,11 +290,9 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp .svp__send-alt { height: 34px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--svp-ink-2); box-shadow: inset 0 0 0 1px var(--svp-rule); }
 .svp .svp__send-alt:hover { color: var(--svp-ink); background: color-mix(in srgb, var(--svp-ink) 8%, transparent); }
 .svp__send-state { margin: 0; font-size: 12px; line-height: 1.4; color: var(--svp-ink-2); }
-/* Show the recipient above send actions. Reconnect guidance follows copy actions. */
-.svp__send-to { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 1.4; color: var(--svp-ink-2); }
-.svp__send-to::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--groundworks-sandbox-success, #1F7D51); }
-.svp__send-to:not([data-link="agent"]) { color: var(--groundworks-sandbox-alarm, #F8C936); }
-.svp__send-to:not([data-link="agent"])::before { background: var(--groundworks-sandbox-alarm, #F8C936); }
+/* The recipient stands at the foot. Reconnect guidance follows copy actions. */
+.svp__send-to { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 1.4; color: var(--groundworks-sandbox-alarm, #F8C936); }
+.svp__send-to::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--groundworks-sandbox-alarm, #F8C936); }
 .svp__send-state:empty { display: none; }
 .svp__readiness { margin: 0; color: var(--svp-ink-2); font-size: 11px; }
 .svp__recovery { position: absolute; z-index: 20; inset: 56px 10px auto; display: grid; gap: 8px;
@@ -302,7 +301,6 @@ html.svp-docked { padding-left: var(--svp-w, ${W}px) !important; transition: pad
 .svp__recovery .svp__send-clear { font-weight: 580; }
 .svp:has(.svp__recovery:not([hidden])) .svp__send-to { visibility: hidden; }
 .svp__recovery[hidden], .svp__readiness[hidden], .svp__send [hidden] { display: none; }
-.svp__send-to[data-link="agent"] { display: none; }
 .svp__send-acts button:disabled { opacity: .5; cursor: default; }
 /* Keep the destination and the action separate. Only the order button withdraws work. */
 .svp__sent { display: grid; position: absolute; z-index: 5; inset: auto 0 0; gap: 0; max-height: 60%; overflow: auto;
@@ -703,12 +701,11 @@ export function mountVariantPicker(opts){
     <section class="svp__panel" aria-label="Variant explanation and controls" tabindex="-1" hidden></section>
     ${bare ? '' : `<section class="svp__send" data-nudge-scope aria-label="Give the choice to the agent" hidden>
       <div class="svp__send-head"><span class="svp__send-n"></span>${markButton}<button class="svp__send-clear" type="button" data-svp-clear>Clear choice</button></div>
-      <div class="svp__send-chips"></div>
+      <div class="svp__send-picked"><div class="svp__send-chips"></div><div class="svp-mk-list" role="group" aria-label="Marked spots" hidden></div></div>
       <textarea class="svp__send-text" rows="2" aria-label="Comment" placeholder="What should change? (optional)"></textarea>
-      <div class="svp-mk-list" role="group" aria-label="Marked spots" hidden></div>
       <textarea data-nudge-text aria-hidden="true" tabindex="-1" hidden></textarea>
-      <p class="svp__send-to" data-link="none" aria-live="polite"></p>
       <div class="svp__send-acts">${SEND_INTENTS.map((i, n) => `<button class="${n ? 'svp__send-alt' : 'svp__send-go'}" type="button" data-svp-send="${i.id}" data-nudge-send="${i.id}" data-nudge-send-label="${esc(i.label)}">${esc(i.label)}</button>`).join('')}</div>
+      <p class="svp__send-to" aria-live="polite" hidden></p>
       <button class="svp__send-clear" type="button" data-svp-anyway hidden>Send anyway</button>
       <p class="svp__send-state" aria-live="polite"></p>
     </section>
@@ -1047,8 +1044,7 @@ export function mountVariantPicker(opts){
   const paintSendActions = (copyFirst)=> {
     if (!sendSec || copyFirst === sendSec.hasAttribute('data-svp-copy-first')) return
     sendSec.toggleAttribute('data-svp-copy-first', copyFirst)
-    if (copyFirst) actionRow.after(sendTo)
-    else actionRow.before(sendTo)
+    sendTo.hidden = !copyFirst
     sendSec.querySelector('[data-svp-anyway]').textContent = copyFirst ? 'Copy anyway' : 'Send anyway'
     for (const button of sendActions) {
       const intent = button.dataset.svpSend
@@ -1068,7 +1064,7 @@ export function mountVariantPicker(opts){
       : source === 'pending' || source === 'failed' ? ['none', `Nudge bridge: tab ${source === 'pending' ? 'registering' : 'not registered'}`, 'Wait for this tab to register, or copy the choice for chat']
       : !agentName ? ['idle', 'No agent connected · copy for chat', `Copy the choice for chat. Ask the agent to reconnect Nudge for ${sandboxId(sandbox) ?? 'this Sandbox'}.`]
       : agentWake === 'pull' ? ['idle', `Agent: ${agentName} · next turn`, `${agentName} reads this on its next turn`]
-      : ['agent', `Agent: ${agentName}`, `Goes to ${agentName}`]
+      : ['agent', `Agent: ${agentName}`, `A send goes to the agent ${agentName}`]
     el.dataset.link = link
     const connected = link === 'agent' || (link === 'idle' && !!agentName && agentWake === 'pull')
     el.dataset.plug = connected ? 'in' : source === 'pending' && nudgeReady && bridgeUp && !mute ? 'wait' : 'out'
@@ -1076,8 +1072,9 @@ export function mountVariantPicker(opts){
     footAgent = connected ? agentName : null
     paintSendActions(link === 'idle' && !agentName)
     paintDestination(connected, words)
-    el.title = link === 'agent' ? `A send goes to the agent ${agentName}` : words
-    if (sendTo) { sendTo.dataset.link = link; sendTo.textContent = ahead }
+    // Said once, at the foot; above the buttons only what to do when nobody listens.
+    el.title = ahead
+    if (sendTo) sendTo.textContent = link === 'idle' && !agentName ? ahead : ''
   }
   // Liveness: Nudge reports on change only, so the bar asks now and then. No answer while Nudge claims to be on
   // (an orphaned content script after an extension reload) is said, not hidden behind an old name.

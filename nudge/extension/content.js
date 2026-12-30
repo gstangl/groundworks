@@ -82,11 +82,12 @@
   // official Lucide glyphs: mouse-pointer + circle-dashed
   const ICON_PICK = '<svg viewBox="0 0 24 24"><path d="M12.586 12.586 19 19"/><path d="M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"/></svg>'
   const ICON_DRAW = '<svg viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></svg>'
+  const ICON_HIDE = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' // Lucide x
   // official Lucide grip-vertical as the drag handle — same stroke rendering
   // path as the neighbour icons (a hand-rolled 10x16 viewBox rendered blurry)
   const GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>'
   const pill = el('div', 'pill',
-    `<span class="grip" title="Move">${GRIP}</span><span class="status"></span><span class="count"></span><span class="sep"></span><button class="btn-pick" title="Pick element (P)">${ICON_PICK}<span>Pick</span></button><button class="btn-draw" title="Freeform region (F)">${ICON_DRAW}<span>Freeform</span></button><span class="sep who-sep"></span><span class="who" title=""><span class="who-kind"></span><span class="who-label"></span><span class="who-id"></span><span class="who-wake"></span><span class="who-host"></span></span>`)
+    `<span class="grip" title="Move">${GRIP}</span><span class="status"></span><span class="count"></span><span class="sep"></span><button class="btn-pick" title="Pick element (P)">${ICON_PICK}<span>Pick</span></button><button class="btn-draw" title="Freeform region (F)">${ICON_DRAW}<span>Freeform</span></button><span class="sep who-sep"></span><span class="who" title=""><span class="who-kind"></span><span class="who-label"></span><span class="who-id"></span><span class="who-wake"></span><span class="who-host"></span></span><span class="sep"></span><button class="btn-hide" aria-label="Hide toolbar">${ICON_HIDE}</button>`)
   const hl = el('div', 'hl', '<span class="chip"></span>')
   const draw = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   draw.setAttribute('class', 'draw')
@@ -196,6 +197,7 @@
     const hidden = mode === 'off' || tucked()
     pill.style.display = hidden ? 'none' : 'flex'
     dots.style.display = hidden ? 'none' : 'block'
+    if (hidden) for (const popover of [queue, whoMenu, statusMenu]) popover.classList.remove('on') // they hang off the toolbar
   }
   // "Off" puts Nudge's own chrome away. A quiet page has none on show: its own
   // controls carry the conversation, so there "off" hides the toolbar and leaves
@@ -224,6 +226,24 @@
   }
   btnPick.addEventListener('click', () => setMode(mode === 'picking' ? 'idle' : 'picking'))
   btnDraw.addEventListener('click', () => setMode(mode === 'drawing' ? 'idle' : 'drawing'))
+
+  // The toolbar's own ×: the same "off" as the icon, without the way through the
+  // extension's worker. A worker that hangs swallows the click on the icon, and the
+  // bar could not be hidden at all (2026-12-30). It could not bring the bar back
+  // either, so "off" is only remembered where the icon or the shortcut answers;
+  // otherwise it holds for this page and a reload shows the toolbar again.
+  const keyboard = () => !matchMedia('(pointer: coarse)').matches
+  const canReturn = async () => {
+    if (preview) return keyboard() // Alt+C is handled in the page
+    try { return (await boundedReply(chrome.runtime.sendMessage({ type: 'nudge-ping' }), 1500))?.ok === true } catch { return false }
+  }
+  const btnHide = pill.querySelector('.btn-hide')
+  btnHide.title = !preview ? 'Hide toolbar (the Nudge icon brings it back)' : keyboard() ? 'Hide toolbar (Alt+C brings it back)' : 'Hide toolbar (a reload brings it back)'
+  btnHide.addEventListener('click', async () => {
+    if (quietPage()) { showOnQuiet(false); setMode('idle'); return }
+    setMode('off')
+    if (await canReturn() && mode === 'off') persistOff(true)
+  })
 
   // ---------- movable toolbar: drag via the grip handle, position persists ----------
   const grip = pill.querySelector('.grip')
@@ -1026,9 +1046,7 @@
     host.style.visibility = 'hidden' // includes lasso tint, feed and open popovers
     const composerWas = composer.style.display
     composer.style.display = 'none'
-    const pillWas = pill.style.display
     pill.style.display = 'none'
-    const dotsWas = dots.style.display
     dots.style.display = 'none' // status dots don't belong in evidence shots
     // hiding the composer BLURS the textarea; the evidence loop can fire
     // mid-sentence, so remember the caret and put it back with the field
@@ -1051,8 +1069,7 @@
       host.style.visibility = hostVisibility
       hl.classList.remove('on')
       hl.classList.remove('instant')
-      pill.style.display = pillWas
-      dots.style.display = dotsWas
+      applyChrome() // by the mode of NOW: the toolbar may have been switched off meanwhile
       // The after-shot (evidence loop) is triggered by the BRIDGE — it can fire
       // while the user is typing into the composer. It used to hide the composer and
       // never put it back: the agent resolving some other nudge on this page made

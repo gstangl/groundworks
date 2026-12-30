@@ -54,7 +54,10 @@
       border-radius: 999px; padding: 4px;
       box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 12px rgba(14,19,24,.35), 0 12px 32px rgba(14,19,24,.4);
       user-select: none;
+      /* a narrow window shortens the session, never the tools or the × */
+      box-sizing: border-box; max-width: calc(100vw - 8px);
     }
+    .pill > * { flex: none; }
     .pill .grip {
       display: flex; align-items: center; padding: 4px 2px 4px 8px; cursor: grab;
       color: rgba(242,239,234,.3); touch-action: none;
@@ -77,7 +80,7 @@
     .pill .sep { width: 1px; height: 16px; background: ${MID_2}; margin: 0 4px; }
     .pill .who {
       display: none; align-items: center; padding: 0 6px 0 4px;
-      cursor: pointer; user-select: none;
+      cursor: pointer; user-select: none; flex: 0 1 auto; min-width: 0; overflow: hidden;
     }
     /* "Agent:" kind label — the Pick/Freeform button typeface (wght 470, brighter),
        so it reads as a label and the session name behind it as its value */
@@ -158,6 +161,7 @@
     }
     .pill button:hover { background: rgba(242,239,234,.08); color: ${PAPER}; }
     .pill button.active { background: ${PAPER}; color: ${MID_DEEP}; }
+    .pill .btn-hide { padding: 6px 8px; }
     .pill svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .pill .count {
       min-width: 18px; height: 18px; border-radius: 9px; padding: 0 5px; margin: 0 2px;
