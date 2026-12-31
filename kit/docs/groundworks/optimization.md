@@ -4,7 +4,7 @@ After five distinct tasks finish, `change state --write` can suggest inspecting 
 
 Hints need no network, background job or tracker and grant no approval.
 
-Spend only a few minutes on existing evidence: recent CI job/step durations, local check logs, repeated preparation or PR work, and context actually loaded. Separate machine time, agent round trips, fresh/cached input and human interruptions. Missing measurements are unknown, not zero. Repository text size is not model latency or quality evidence.
+Briefly inspect CI step durations, local logs, repeated preparation or PR work and loaded context. Separate execution, agent round trips, cache effects and interruptions. Leave missing measurements unknown. File size alone cannot establish latency or quality.
 
 Propose one improvement only with evidence. Keep the problem, baseline, candidate, quality checks and next action in an existing task, issue or status record. Avoid creating a new reporting system or rerunning the whole suite for the retrospective.
 
@@ -22,11 +22,15 @@ Compare the current command with bounded parallel jobs and native batches. Tune 
 
 Optimize interactive work for the first useful result and background queues for total time. Screen a bounded range. Retest the fastest candidates and current setting in fresh interleaved rounds. Compare medians and paired spread. Keep the current setting if the advantage disappears. Otherwise confirm the winner on the real command and make it the default for that workload and host. Record settings, evidence and bounds with the check configuration. Revisit when workload, machine or performance changes.
 
-Use the project coordinator. With `groundworks check-run`, inspect `--status`, choose a stable `--label` and repeat `--requires <path>` for prerequisites checked before queueing and execution. Local `heavy-run.lock.timings.jsonl` records each attempt, wait, execution, capacity and outcome. Unstarted attempts have null runMs.
+Use the project coordinator. For `groundworks check-run`, inspect `--status`, set a stable `--label` and repeat `--requires <path>` for prerequisites checked before queueing and execution. Local `heavy-run.lock.timings.jsonl` records mode, wait, execution, capacity and outcome. Unstarted attempts have null runMs.
 
-Separate independent checks. `groundworks check-run --then-shared lint -- npm run browser` releases the exclusive slot on success, then queues `npm run lint` on the same clean Git branch and revision. Verify the entire follow-up, including hooks, is checkout-local. Keep continuous leases intact.
+Use `--observe`. Review seven UTC days with `check-run --coverage`. Add `--within-ms <ms>` for inclusive start targets, separating unstarted and unknown outcomes.
 
-Use `--join-pending` for repeatable shared checks whose callers can use one result. With `--then-shared` this applies only to the follow-up. Match the clean checkout, branch, revision, command, environment and prerequisites. Keep output-producing work, interactive commands and fresh release proof separate. Waiting phases withdraw when their checkout changes. A free slot never overrides an exclusive reservation.
+Admission defaults to four hours. Use `--wait-ms 0` to probe or `--keep-waiting` to stay queued locally. Preserve CI and release deadlines.
+
+`groundworks check-run --then-shared lint -- npm run browser` releases the exclusive slot on success, then queues `npm run lint` on the same clean Git branch and revision. Verify follow-up isolation, including hooks. Preserve continuous leases.
+
+Use `--join-pending` for repeatable shared checks with one result. With `--then-shared` only the follow-up joins. Match clean checkout, branch, revision, command, environment and prerequisites. Separate output-producing work, interactive commands and fresh release proof. Waiting phases withdraw on checkout changes. Exclusive reservations take precedence.
 
 Only proven isolated commands use `--shared`. Repeat `--resource port:7001 --resource state:fixture` for conflicting resources of the first command. All participants must use matching keys and compatible runners. Isolate browser profiles, writable data and outputs too.
 

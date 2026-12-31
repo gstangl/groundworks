@@ -7,6 +7,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import time
 
 
 def alive(pid):
@@ -99,7 +100,39 @@ def occupied(directory):
     return None
 
 
+def expired(request):
+    deadline = request.get('deadlineMs')
+    return deadline is not None and time.time_ns() >= deadline * 1_000_000
+
+
+def matches_checkout(request):
+    """Revalidate only an eligible revision-bound job, after contention."""
+    plan = request.get('expected')
+    if not plan:
+        return True
+    try:
+        status = subprocess.run(
+            ['git', '--no-optional-locks', 'status', '--porcelain=v2', '--branch',
+             '--no-ahead-behind', '--untracked-files=normal', '-z'],
+            cwd=request['holder']['cwd'], stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, timeout=2,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    rows = status.stdout.split(b'\0')
+    branch = plan['branch'] or '(detached)'
+    return (not status.returncode and b'# branch.oid ' + plan['revision'].encode() in rows
+            and b'# branch.head ' + branch.encode() in rows
+            and all(not row or row.startswith(b'# ') for row in rows))
+
+
 def claim(directory, request):
+    if expired(request):
+        return 'expired'
+    if not matches_checkout(request):
+        return 'changed'
+    if expired(request):
+        return 'expired'
     if directory.exists():
         shutil.rmtree(directory)
     directory.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -142,7 +175,8 @@ def read_queue(path):
     except (FileNotFoundError, ValueError):
         return []
     entries = [stored] if isinstance(stored, dict) else stored if isinstance(stored, list) else []
-    live = [entry for entry in entries if isinstance(entry, dict) and alive(entry.get('pid'))]
+    live = [entry for entry in entries if isinstance(entry, dict)
+            and not expired(entry) and alive(entry.get('pid'))]
     if live != entries:
         write_queue(path, live)
     return live
@@ -191,7 +225,15 @@ def change_owner(request):
     # Keep this file: removing it would let processes lock different inodes.
     descriptor = os.open(str(exclusive) + '.guard', os.O_CREAT | os.O_RDWR, 0o600)
     with os.fdopen(descriptor, 'a') as guard:
-        fcntl.flock(guard, fcntl.LOCK_EX)
+        if request.get('immediate'):
+            try:
+                fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return 'contended'
+        else:
+            fcntl.flock(guard, fcntl.LOCK_EX)
+        if expired(request):
+            return 'expired'
         result = decide(request, exclusive, slots, waiting_file)
         if request['operation'] in ('acquire', 'release', 'withdraw'):
             sync_marker(exclusive, slots, waiting_file)
@@ -228,11 +270,17 @@ def decide(request, exclusive, slots, waiting_file):
         # The first queued exclusive run goes first; a later one waits behind it.
         if held or live_slots or (waiting and waiting[0].get('pid') != pid):
             if request.get('queue') and all(entry.get('pid') != pid for entry in waiting):
-                write_queue(waiting_file, [*waiting, request['holder']])
+                # A bounded waiter can time out while the guard is held.
+                # Store its limit so even a live process loses that turn.
+                entry = dict(request['holder'])
+                if 'deadlineMs' in request:
+                    entry['deadlineMs'] = request['deadlineMs']
+                write_queue(waiting_file, [*waiting, entry])
             return False
-        if waiting:
+        result = claim(exclusive, request)
+        if result is True and waiting:
             write_queue(waiting_file, waiting[1:])
-        return claim(exclusive, request)
+        return result
     if held or waiting:
         return False
     if len(live_slots) >= max(1, int(request.get('capacity') or 1)):

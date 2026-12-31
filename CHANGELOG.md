@@ -6,6 +6,16 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
 
+## 1.9.0-beta.4
+
+- Local check phases read the branch, revision and pending edits together. Repeated checks on macOS use fewer Git index threads. Changes to a checkout still invalidate its pending check.
+- Status reads reuse path patterns and the current list of specifications. Each check still verifies its own inputs and evidence.
+- Use `check-run --keep-waiting` to stay in the local queue beyond four hours. The default limit stays in place. Probes and bounded callers respect their own deadlines.
+- Add `--observe` to a local check to record its request before it waits. `check-run --coverage --within-ms 30000` shows how many observed checks started within 30 seconds. Missing outcomes, probes and joined requests have separate counts.
+- Use `context --file <path> --later <path> --effect reversible` to compare a first usable change with later work. The saved selection still covers both.
+
+Existing projects can update without a migration.
+
 ## 1.9.0-beta.3
 
 - Marked spots stand as chips above the comment, in the form of the chosen variants: the number in the color of what applies, then your comment or the place. The explanations around them are gone, and the bar says whom a send reaches once, at its foot.
