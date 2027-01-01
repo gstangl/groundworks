@@ -4,13 +4,14 @@ import { promisify } from 'node:util'
 
 const uuid = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}'
 const threadId = new RegExp('^' + uuid + '$', 'i')
+const mcpLaunchId = /^mcp:launch:[a-f0-9]{64}$/
 const address = new RegExp('^https://app\\.t3\\.codes/threads/' + uuid + '/(' + uuid + ')$', 'i')
 const states = new Set(['input', 'waiting', 'running', 'queued', 'idle', 'failed', 'interrupted'])
 
 // Bind the original thread even before the first status lookup returns.
 // The store needs only an equality check, never a launch URL or activity.
 export function threadKey(id) {
-  return typeof id === 'string' && threadId.test(id) ? createHash('sha256').update(id.toLowerCase()).digest('hex') : null
+  return typeof id === 'string' && (threadId.test(id) || mcpLaunchId.test(id)) ? createHash('sha256').update(id.toLowerCase()).digest('hex') : null
 }
 
 // A thread-specific order cannot move to another thread that reuses the

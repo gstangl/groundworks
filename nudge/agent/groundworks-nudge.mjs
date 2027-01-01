@@ -79,6 +79,8 @@ function readWithdrawn(dir) {
     let text = ''
     try { text = fs.readFileSync(path.join(dir, 'inbox', file), 'utf8') } catch { continue }
     const at = text.match(/^- withdrawn: (.+)$/m)?.[1] || null
+    const assigned = text.match(/^- t3-thread-key: ([a-f0-9]{64})$/m)?.[1]
+    if (assigned && assigned !== myThread) continue
     out.push({
       id,
       label: Number(text.match(/^# \S+ \(#(\d+)\)/m)?.[1] || labelOf(id)),
@@ -167,6 +169,7 @@ function scopedPins(pins, { agentId, port, host, all, live }) {
   return pins.filter((pin) => {
     if (port && !matchesPort(pin.url, port)) return false
     if (host && hostOf(pin.url) !== host) return false
+    if (pin.t3Order) return !!myThread && matchesThread(pin, myThread)
     if (all || !agentId) return true
     return (pin.owner?.session === agentId && matchesThread(pin, myThread)) || (!pin.owner?.session && ownsOwnerless(pin.url, agentId, live))
   })
@@ -195,6 +198,8 @@ function usage() {
   resolve <#label|nudge_id> [--wait-evidence <ms>]
   bridge
   ensure-bridge
+  t3-connect [--endpoint <http://127.0.0.1:port/mcp>] [--check] [--no-sandbox]
+  t3-disable
   acp <claude-code|codex> -- <agent command> [args...]
   acp-arm --label <name> --project <worktree>
   store-path
@@ -209,12 +214,22 @@ const installation = process.env.GROUNDWORKS_NUDGE_STATUS ? JSON.parse(process.e
 // this session has it, so the page can say "picked up" instead of a bare
 // "working". Best effort and bounded: reading never fails because of it, and an
 // older bridge without the route simply answers 404.
+function t3AgentAction(pin, action) {
+  if (!myThread || !matchesThread(pin, myThread)) die('This T3 thread does not own the Nudge', 4)
+  return request(`/t3/agent/${pin.id}/${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pin.t3Order.agentAccess },
+    body: JSON.stringify({ threadKey: myThread }),
+  })
+}
 async function markPickedUp(pins, agentId) {
-  await Promise.all(pins.filter(pin => pin.status === 'open' && matchesThread(pin, myThread)).map(pin => request(`/comments/${pin.id}/picked-up`, {
+  await Promise.all(pins.filter(pin => pin.status === 'open' && matchesThread(pin, myThread)).map(pin => (pin.t3Order
+    ? t3AgentAction(pin, 'picked-up')
+    : request(`/comments/${pin.id}/picked-up`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ session: agentId || '', ...(pin.ownerThreadKey ? { threadKey: myThread } : {}) }),
-  }).catch(() => null)))
+  })).catch(() => null)))
 }
 
 if (command === 'help' || command === '--help' || command === '-h') {
@@ -292,6 +307,32 @@ if (command === 'help' || command === '--help' || command === '-h') {
 } else if (command === 'status' || command === 'identity') {
   const live = await identity()
   print(installation ? { ...live, installation } : live)
+} else if (command === 't3-connect') {
+  const { checkT3Connection, connectT3, discoverT3Endpoint } = await import('./t3-connection.mjs')
+  const explicit = typeof options.endpoint === 'string' ? options.endpoint : undefined
+  if (options.check) {
+    try {
+      const checked = await checkT3Connection({ endpoint: explicit, store: await storeDir() })
+      print(checked)
+      if (!checked.reachable) process.exit(1)
+    } catch (error) { die(error.message) }
+  } else {
+    const endpoint = discoverT3Endpoint({ endpoint: explicit })
+    if (!endpoint) die('Start T3 Code first or pass --endpoint http://127.0.0.1:<port>/mcp')
+    const { spawn } = await import('node:child_process')
+    try {
+      print(await connectT3({ endpoint, store: await storeDir(), sandbox: !options['no-sandbox'], showAuthorization(url) {
+        console.error('Approve Groundworks Nudge in T3 Code, then return here.')
+        const executable = process.platform === 'darwin' ? 'open' : 'xdg-open'
+        const child = spawn(executable, [url], { stdio: 'ignore' })
+        child.once('error', () => { console.error(url) })
+        child.once('exit', status => { if (status !== 0) console.error(url) })
+      } }))
+    } catch (error) { die(error.message) }
+  }
+} else if (command === 't3-disable') {
+  const { disableT3 } = await import('./t3-connection.mjs')
+  print(await disableT3(await storeDir()))
 } else if (command === 'store-path') {
   console.log(await storeDir())
 } else if (command === 'selection') {
@@ -337,6 +378,7 @@ if (command === 'help' || command === '--help' || command === '-h') {
     if (removed) { print({ ...removed, status: 'withdrawn' }); process.exit(0) }
     die(`Nudge ${reference} not found`, 3)
   }
+  if (pin.t3Order && (!myThread || !matchesThread(pin, myThread))) die('This T3 thread does not own the Nudge', 4)
   print(pinRecord(pin, dir))
   if (pin.status === 'open') await markPickedUp([pin], String(options['agent-id'] || resolveAgentId() || '') || null)
 } else if (command === 'resolve') {
@@ -346,7 +388,8 @@ if (command === 'help' || command === '--help' || command === '-h') {
   const pin = resolveReference(before.store.pins || [], reference)
   if (!pin) die(`Nudge ${reference} not found`, 3)
   if (pin.status !== 'open') die(`${pin.id} is already resolved`, 4)
-  await request(`/comments/${pin.id}/resolve`, { method: 'POST' })
+  if (pin.t3Order) await t3AgentAction(pin, 'resolve')
+  else await request(`/comments/${pin.id}/resolve`, { method: 'POST' })
 
   const waitMs = Math.max(0, Number(options['wait-evidence'] ?? 4000))
   let evidence = pin.screenshot ? 'pending' : 'not_required'

@@ -4,7 +4,9 @@
 // Keep the bridge's own Host fence below restricted to direct loopback.
 export const ORIGIN_OK = /^https?:\/\/(localhost|127\.0\.0\.1|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+localhost)(:\d+)?$/
 
-export function admissionError(req) {
+export const T3_EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/
+
+export function admissionError(req, { allowT3Extension = false } = {}) {
   const hosts = (req.rawHeaders || []).filter((_, i) => i % 2 === 0 && req.rawHeaders[i].toLowerCase() === 'host')
   const host = req.headers.host
   const match = typeof host === 'string' && /^(localhost|127\.0\.0\.1)(?::([0-9]{1,5}))?$/i.exec(host)
@@ -13,7 +15,7 @@ export function admissionError(req) {
   // targets before URL normalization can hide their authority or backslashes.
   if (!/^\/(?!\/)/.test(req.url || '') || /[\\#]/.test(req.url)) return 'invalid request target'
   const origin = req.headers.origin
-  if (origin !== undefined && (typeof origin !== 'string' || !ORIGIN_OK.test(origin))) return 'foreign origin rejected'
+  if (origin !== undefined && (typeof origin !== 'string' || (!ORIGIN_OK.test(origin) && !(allowT3Extension && T3_EXTENSION_ORIGIN.test(origin))))) return 'foreign origin rejected'
   return null
 }
 

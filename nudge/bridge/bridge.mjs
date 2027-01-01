@@ -23,9 +23,11 @@ import { execFile } from 'node:child_process'
 import { previewHost } from '../agent/preview-hosts.mjs'
 
 import { matchesThread, threadKey, threadStatus } from '../agent/t3-status.mjs'
+import { createT3Control } from './t3-control.mjs'
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 const PORT = Number(process.env.NUDGE_PORT || 4700)
+const INSTANCE_ID = crypto.randomUUID()
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const log = (...a) => console.error('[nudge-bridge]', ...a)
 let lease
@@ -144,11 +146,17 @@ function previewAction(input, res) {
   return json(res, 400, {})
 }
 
+const t3Control = createT3Control({ store, json, readBody, matchingThread(host) {
+  const keys = new Set(freshAgents().filter(a => a.hosts?.includes(host)).map(a => a.threadKey))
+  return keys.size === 1 ? [...keys][0] : null
+} })
+
 function handle(req, res) {
-  const rejected = admissionError(req)
+  const rejected = admissionError(req, { allowT3Extension: req.url.startsWith('/t3/') })
   if (rejected) return json(res, 403, { error: rejected })
   res.cors = corsFor(req)
   const url = new URL(req.url, `http://localhost:${PORT}`)
+  if (url.pathname.startsWith('/t3/')) return t3Control(req, res, url)
   if (req.method === 'OPTIONS') { res.writeHead(204, res.cors); return res.end() }
   if (req.method === 'POST' && url.pathname === '/preview' && !req.headers.origin)
     return readJsonBody(req, res, 512 * 1024, json, input => previewAction(input, res))
@@ -176,7 +184,7 @@ function handle(req, res) {
       return { host: h, owner: o ? { label: o.label, session: o.session, wake: o.wake } : null,
         viaFallback: !pickAlive(h) && !claimed, via: pickAlive(h) ? 'selection' : claimed ? 'worktree' : 'fallback' }
     })
-    return json(res, 200, { app: 'groundworks-nudge', version: VERSION, capabilities: { sourceBoundEvidence: 1, submissionIdempotency: 1, lifecycleIdentity: 1 }, workspace: path.dirname(store.STORE_DIR), store: store.STORE_DIR, agentLive: !!gOwner, agentLabel: gOwner?.label || null, agentWake: gOwner?.wake || null, agents: agentsForClient(qHost), owners: [...chosenByHost], routes, tabs })
+    return json(res, 200, { app: 'groundworks-nudge', version: VERSION, instanceId: INSTANCE_ID, capabilities: { sourceBoundEvidence: 1, submissionIdempotency: 1, lifecycleIdentity: 1 }, workspace: path.dirname(store.STORE_DIR), store: store.STORE_DIR, agentLive: !!gOwner, agentLabel: gOwner?.label || null, agentWake: gOwner?.wake || null, agents: agentsForClient(qHost), owners: [...chosenByHost], routes, tabs, t3: t3Control.readiness() })
   }
   // Agent heartbeat: a live watcher (watch-nudges.mjs) checks in every ~2 s. This is
   // what lets the extension show the HONEST green ("a prompt gets acted on now")
@@ -244,7 +252,7 @@ function handle(req, res) {
       json(res, 200, { ok: true, owner: target.label, host: h })
     })
   if (req.method === 'GET' && url.pathname === '/comments')
-    return json(res, 200, store.getPins().map(pin => ({ ...store.pinSummary(pin), afterEvidence: evidenceFor(pin) })))
+    return json(res, 200, store.getPins().filter(pin => !pin.t3Order).map(pin => ({ ...store.pinSummary(pin), afterEvidence: evidenceFor(pin) })))
   if (req.method === 'GET' && url.pathname === '/demo') {
     try {
       const html = fs.readFileSync(path.join(HERE, 'demo.html'))
@@ -281,6 +289,7 @@ function handle(req, res) {
       json(res, 201, { id: pin.id })
     })
   const m = url.pathname.match(/^\/comments\/((?:pin|nudge)_\d+)\/resolve$/)
+  if (req.method === 'POST' && m && store.getPin(m[1])?.t3Order) return json(res, 404, { error: 'not_found' })
   if (req.method === 'POST' && m)
     // offline-created nudges are attributed on resolve to the owner of THEIR host
     return store.resolvePin(m[1], ownerStamp(hostOf(store.getPin(m[1])?.url))) ? json(res, 200, { ok: true }) : json(res, 404, { error: 'not found' })
@@ -293,6 +302,7 @@ function handle(req, res) {
       const session = typeof body?.session === 'string' ? body.session : ''
       const reader = session && freshAgents().find(a => a.session === session)
       const pin = store.getPin(mpu[1])
+      if (pin?.t3Order) return json(res, 404, { error: 'not_found' })
       const identity = stamp(reader, hostOf(pin?.url))
       if (body?.threadKey && !matchesThread(pin, body.threadKey)) return json(res, 409, { error: 'not_owner' })
       const r = store.markPickedUp(mpu[1], session, identity)
@@ -301,6 +311,7 @@ function handle(req, res) {
     })
   // append a follow-up to an OPEN nudge (History "+ amend") — re-wakes its agent
   const mam = url.pathname.match(/^\/comments\/((?:pin|nudge)_\d+)\/amend$/)
+  if (req.method === 'POST' && mam && store.getPin(mam[1])?.t3Order) return json(res, 404, { error: 'not_found' })
   if (req.method === 'POST' && mam)
     return readBody(req, res, ({ text, author }) => {
       const r = store.amendPin(mam[1], { text, author })
@@ -314,9 +325,11 @@ function handle(req, res) {
   // toolbar can say "agent informed" instead of a hopeful "dismissed".
   const md = url.pathname.match(/^\/comments\/((?:pin|nudge)_\d+)$/)
   if (req.method === 'DELETE' && md) {
+    if (store.getPin(md[1])?.t3Order) return json(res, 404, { error: 'not_found' })
     return withdraw(res, md[1])
   }
   const ma = url.pathname.match(/^\/comments\/((?:pin|nudge)_\d+)\/after$/)
+  if (req.method === 'POST' && ma && store.getPin(ma[1])?.t3Order) return json(res, 404, { error: 'not_found' })
   if (req.method === 'POST' && ma)
     return readBody(req, res, ({ screenshot, requestId, browserSource }) => {
       const legacyPin = store.getPin(ma[1])
@@ -340,6 +353,8 @@ function handle(req, res) {
     })
   const ms = url.pathname.match(/^\/shots\/([\w.-]+\.(?:png|jpg))$/)
   if (req.method === 'GET' && ms) {
+    const orderId = /^nudge_\d+/.exec(ms[1])?.[0]
+    if (orderId && store.getPin(orderId)?.t3Order) return json(res, 404, { error: 'not_found' })
     try {
       const img = fs.readFileSync(path.join(store.SHOTS_DIR, ms[1]))
       res.writeHead(200, { 'Content-Type': ms[1].endsWith('.jpg') ? 'image/jpeg' : 'image/png', ...res.cors })
@@ -538,7 +553,7 @@ const broadcast = (obj) => { const msg = JSON.stringify(obj); for (const c of ws
 const snapshotFor = (host) => {
   const owner = ownerForHost(host)
   // diet: every open pin, but only the 40 freshest resolved
-  const all = store.getPins()
+  const all = store.getPins().filter(pin => !pin.t3Order)
   const open = all.filter(p => p.status === 'open')
   const done = all.filter(p => p.status !== 'open').slice(-40)
   const sessions = new Map(freshAgents().filter(a => a.session).map(a => [a.session, a]))
@@ -550,7 +565,7 @@ const snapshotFor = (host) => {
     const thread = pin.ownerThreadKey && watcher?.hosts?.includes(host) && hostOf(pin.url) === host ? watcher.thread : null
     return { ...store.pinForClient(pin), afterEvidence: evidenceFor(pin), ...(thread ? { thread } : {}) }
   }
-  return { type: 'pins', capabilities: { sourceBoundEvidence: 1, submissionIdempotency: 1 }, agentLive: !!owner, agentLabel: owner?.label || null, agentWake: owner?.wake || null, agents: agentsForClient(host), pins: [...open, ...done].map(pinForHost) }
+  return { type: 'pins', capabilities: { sourceBoundEvidence: 1, submissionIdempotency: 1, transportPulse: 1 }, agentLive: !!owner, agentLabel: owner?.label || null, agentWake: owner?.wake || null, agents: agentsForClient(host), pins: [...open, ...done].map(pinForHost) }
 }
 const broadcastSnapshot = () => { for (const c of wss.clients) if (c.readyState === 1) c.send(JSON.stringify(snapshotFor(hostOf(c.meta?.url || '')))) }
 const WS_PING = Number(process.env.NUDGE_WS_PING || 30_000)
@@ -579,6 +594,9 @@ wss.on('connection', (ws) => {
   ws.on('message', (m) => {
     try {
       const h = JSON.parse(m)
+      if (h.type === 'transport-ping' && Number.isSafeInteger(h.sequence) && h.sequence > 0) {
+        ws.send(JSON.stringify({ type: 'transport-pong', sequence: h.sequence }))
+      }
       if (h.type === 'hello') {
         if (h.role !== 'agent') {
           registerDocument(ws, h)
@@ -593,6 +611,7 @@ wss.on('connection', (ws) => {
 // store changes drive both surfaces: every change -> fresh pin list to the
 // extension; a resolve additionally asks the browser for the after-shot evidence
 store.onChange((kind, pin) => {
+  if (pin?.t3Order) return // direct T3 work stays on the trusted control channel
   if (kind === 'selection') return // picks are hover-frequency; tabs render nothing from it
   pushSnapshot() // keeps lastBroadcastSig fresh too, so roster pushes don't double-fire
   // Source-aware clients receive an opaque, short-lived request individually;

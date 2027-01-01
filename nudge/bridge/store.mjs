@@ -13,7 +13,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { validateImage } from './images.mjs'
 import { resolveStoreDir } from '../agent/runtime.mjs'
-import { matchesThread } from '../agent/t3-status.mjs'
+import { matchesThread, threadKey } from '../agent/t3-status.mjs'
 
 // GLOBAL, one truth for every agent runtime and every project. Existing
 // ~/.claude/nudge installations remain valid; fresh installations use ~/.nudge.
@@ -316,6 +316,19 @@ function saveImage(id, suffix, dataUrl, validated = null) {
   return `shots/${file}`
 }
 
+function t3OrderTarget(owner) {
+  const threadId = owner?.t3Order?.threadId
+  const grantId = owner?.t3Order?.grantId
+  if (typeof threadId !== 'string' || typeof grantId !== 'string' ||
+      !threadKey(threadId) || token(grantId) !== grantId) return null
+  return { threadId, grantId }
+}
+
+function sameT3Target(first, second) {
+  return (first?.threadId ?? null) === (second?.threadId ?? null) &&
+    (first?.grantId ?? null) === (second?.grantId ?? null)
+}
+
 // `owner` is a SEPARATE arg, never read from payload: the bridge passes the
 // server-decided owner stamp so a client can NEVER inject or spoof provenance
 // (bulletproof binding — 2026-07-05: "not hijacked").
@@ -328,7 +341,13 @@ export function addPin(payload, owner, receipt = null) {
     (payload.screenshot != null && (!crop || crop.type !== 'png' || crop.validation !== 'decoded')) ||
     (payload.screenshotFull != null && !overview)
   )) return { error: 'invalid_submission_image' }
+  const t3Target = t3OrderTarget(owner)
+  if (owner?.t3Order && (!t3Target || !receipt)) return { error: 'invalid_t3_target' }
   const s = load()
+  const replaces = owner?.t3Order?.replaces
+  const previous = replaces && s.pins.find(pin => pin.id === replaces)
+  if (replaces && (!t3Target || previous?.status !== 'withdrawn' || previous.url !== payload.url ||
+      previous.t3Order?.grantId !== t3Target.grantId || previous.t3Order.replacedBy)) return { error: 'invalid_replacement' }
   // ids must NEVER be reused (watchers dedup by id; a recycled id is silently
   // swallowed — happened live 2026-07-04 after a manual seq reset). Guard against
   // hand-edited stores: seq always moves past every existing pin number.
@@ -350,6 +369,7 @@ export function addPin(payload, owner, receipt = null) {
     owner: sanitizeOwner(owner),
     ...(owner?.privatePreview ? { privatePreview: true } : {}),
     ...(owner?.threadKey ? { ownerThreadKey: owner.threadKey } : {}),
+    ...(t3Target ? { t3Order: { ...t3Target, agentAccess: crypto.randomBytes(24).toString('base64url'), state: 'pending', ...(replaces && { replaces }) } } : {}),
     browserSource: sanitizeBrowserSource(payload.browserSource),
     selectionGeneration: token(payload.selectionGeneration),
     submissionId: token(payload.submissionId),
@@ -367,6 +387,7 @@ export function addPin(payload, owner, receipt = null) {
   if (payload.screenshot) pin.screenshot = saveImage(id, '', payload.screenshot, crop)
   if (payload.screenshotFull) pin.screenshotFull = saveImage(id, '_full', payload.screenshotFull, overview)
   s.pins.push(pin)
+  if (previous) previous.t3Order.replacedBy = pin.id
   // The pin and its idempotency receipt must reach disk in the SAME rename.
   // A crash between two writes otherwise leaves delivered work without its
   // receipt and a retry creates a second pin.
@@ -391,12 +412,50 @@ export function submitPin(payload, owner, now = Date.now()) {
   const prior = s.receipts.find(r => r.submissionId === submissionId)
   if (prior) {
     const expected = prior.signatureVersion === 2 ? signature : legacyPayloadSignature(payload)
-    if (prior.signature !== expected) return { error: 'submission_conflict' }
+    if (prior.signature !== expected || !sameT3Target(prior.t3Target, t3OrderTarget(owner)) ||
+      (prior.replaces ?? null) !== (owner?.t3Order?.replaces ?? null)) return { error: 'submission_conflict' }
     return { pin: getPin(prior.id) || null, id: prior.id, replay: true, withdrawn: !!prior.withdrawn }
   }
-  const pin = addPin(payload, owner, { submissionId, signature, signatureVersion: 2, createdAt: payload.submissionCreatedAt, withdrawn: false })
+  const pin = addPin(payload, owner, { submissionId, signature, signatureVersion: 2, createdAt: payload.submissionCreatedAt, withdrawn: false,
+    ...(t3OrderTarget(owner) ? { t3Target: t3OrderTarget(owner) } : {}),
+    ...(owner?.t3Order?.replaces && { replaces: owner.t3Order.replaces }) })
   if (pin.error) return pin
   return { pin, id: pin.id, replay: false, withdrawn: false }
+}
+
+export function withdrawT3Pin(id, grantId) {
+  const pin = getPin(id)
+  if (!pin?.t3Order || pin.t3Order.grantId !== grantId) return { error: 'not_found' }
+  if (pin.status === 'withdrawn') return { pin }
+  if (pin.status !== 'open' || ['sending', 'accepted', 'unknown'].includes(pin.t3Order.state)) {
+    return { error: 'delivery_may_have_started' }
+  }
+  pin.status = 'withdrawn'
+  pin.t3Order.state = 'withdrawn'
+  pin.withdrawnAt = new Date().toISOString()
+  for (const receipt of load().receipts) if (receipt.id === id) receipt.withdrawn = true
+  persist()
+  writeWithdrawnMarker(pin)
+  try { fs.unlinkSync(path.join(INBOX_DIR, `${id}.md`)) } catch { /* mirror already removed */ }
+  emit('t3-delivery', pin)
+  return { pin }
+}
+
+// Used by the bridge under the existing store lease. The target and the
+// request key are immutable across attempts, including process restarts.
+export function updateT3Order(id, expected, state, fields = {}) {
+  const pin = getPin(id)
+  if (pin?.status !== 'open' || !pin.t3Order || pin.t3Order !== expected) return null
+  const { threadId, grantId, agentAccess } = expected
+  pin.t3Order = {
+    threadId, grantId, agentAccess, state,
+    ...(fields.reason && { reason: fields.reason }),
+    ...(fields.messageId && { messageId: fields.messageId, runId: fields.runId, delivery: fields.delivery }),
+    updatedAt: new Date().toISOString(),
+  }
+  persist()
+  emit('t3-delivery', pin)
+  return pin.t3Order
 }
 
 export function resolvePin(id, ownerFallback) {
@@ -498,7 +557,8 @@ function writeWithdrawnMarker(pin) {
       + `- withdrawn: ${pin.withdrawnAt}\n- created: ${pin.createdAt}\n- url: ${pin.url}\n`
       + `- selector: \`${pin.target?.selector || '-'}\`\n`
       + (pin.owner?.label ? `- agent: ${pin.owner.label}\n` : '')
-      + (pin.owner?.session ? `- session: ${pin.owner.session}\n` : ''))
+      + (pin.owner?.session ? `- session: ${pin.owner.session}\n` : '')
+      + (pin.t3Order ? `- t3-thread-key: ${pin.ownerThreadKey}\n` : ''))
   } catch { /* readonly fs — the WS frame still carries the withdrawal */ }
 }
 

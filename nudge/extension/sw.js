@@ -411,3 +411,61 @@ if (NUDGE_PLATFORM.nativeAutostart) ensureBridge() // never reaches a Safari tes
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === 'nudge-bridge-down' && NUDGE_PLATFORM.nativeAutostart) ensureBridge()
 })
+
+// The picker is an extension page. Project pages never receive the directory,
+// the native-host credential or a message handler which accepts thread IDs.
+if (NUDGE_PLATFORM.nativeAutostart && chrome.storage?.session && chrome.windows) {
+  const panel = chrome.runtime.getURL('t3-picker.html')
+  const validDraftKey = /^[a-f0-9]{32}$/
+  const draftKey = ref => 't3Draft-' + ref
+  const getNative = () => chrome.runtime.sendNativeMessage('dev.groundworks.nudge', { operation: 't3-control' })
+  async function t3Request(path, init) {
+    const native = await getNative().catch(() => null)
+    if (!native?.ok || !native.t3Control || !Number.isInteger(native.port)) return { error: 'T3 connection is unavailable. Connect Groundworks Nudge from its CLI.' }
+    const response = await fetch('http://127.0.0.1:' + native.port + path, {
+      method: 'GET', ...init, signal: AbortSignal.timeout(16_000), redirect: 'error',
+      headers: { Authorization: 'Bearer ' + native.t3Control, 'Content-Type': 'application/json' },
+    })
+    const body = await response.json()
+    return response.ok ? body : { error: body.error ?? 'T3 request failed' }
+  }
+  async function pickerRequest(message, sender) {
+    if (message.action === 'open') {
+      // Only the content script for the visible top-level preview can open its
+      // draft. The sender's tab URL wins over every payload field.
+      if (sender.frameId !== 0 || !Number.isInteger(sender.tab?.id) || !LOCAL_TAB.test(sender.url ?? '') ||
+          sender.url !== sender.tab.url || message.payload?.url !== sender.url ||
+          !validDraftKey.test(message.payload?.submissionId ?? '')) return { error: 'Preview document changed.' }
+      const ref = message.payload.submissionId
+      await chrome.storage.session.set({ [draftKey(ref)]: { payload: message.payload, tabId: sender.tab.id } })
+      await chrome.windows.create({ type: 'popup', url: panel + '?draft=' + ref, width: 540, height: 640 })
+      return { opened: true }
+    }
+    const ref = message.ref
+    if (!validDraftKey.test(ref ?? '') || sender.url !== panel + '?draft=' + ref) return { error: 'Invalid picker document.' }
+    const draft = (await chrome.storage.session.get(draftKey(ref)))[draftKey(ref)]
+    if (!draft) return { error: 'This draft has expired.' }
+    if (message.action === 'list') return { ...await t3Request('/t3/directory?preview=' + encodeURIComponent(draft.payload.url)), prompt: draft.payload.text, url: draft.payload.url }
+    if (message.action === 'send' && typeof message.threadId === 'string') {
+      const current = await chrome.tabs.get(draft.tabId).catch(() => null)
+      if (current?.url !== draft.payload.url) return { error: 'Preview navigation changed. Reopen this mark in the preview.' }
+      return t3Request('/t3/submit', { method: 'POST', body: JSON.stringify({ threadId: message.threadId, bindingId: message.bindingId, replaces: draft.replaces, payload: draft.payload }) })
+    }
+    if (['status', 'withdraw'].includes(message.action) && /^nudge_\d+$/.test(message.id ?? '')) {
+      const result = await t3Request('/t3/orders/' + message.id + '?preview=' + encodeURIComponent(draft.payload.url),
+        { method: message.action === 'withdraw' ? 'DELETE' : 'GET' })
+      if (result.withdrawn) {
+        draft.replaces = message.id
+        draft.payload.submissionId = randomToken()
+        await chrome.storage.session.set({ [draftKey(ref)]: draft })
+      }
+      return result
+    }
+    return { error: 'Invalid picker operation.' }
+  }
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message.type !== 'nudge-t3-picker') return
+    pickerRequest(message, sender).then(reply, () => reply({ error: 'Bridge request interrupted. The draft is still available.' }))
+    return true
+  })
+}

@@ -18,6 +18,7 @@
   const NUDGE_PLATFORM = globalThis.__nudgePlatform || { bridgePort: null }
   const preview = globalThis.__nudgePreview
   const storage = preview ? preview.storage : chrome.storage.local
+  const t3Picker = preview?.openT3 || (!preview && NUDGE_PLATFORM.browser === 'chromium' && NUDGE_PLATFORM.nativeAutostart)
   const asset = file => preview ? '/_groundworks-nudge/' + file : chrome.runtime.getURL(file)
   const documentToken = crypto.randomUUID().replaceAll('-', '')
   async function boundedReply(operation, ms = 3000) {
@@ -89,6 +90,26 @@
   const pill = el('div', 'pill',
     `<span class="grip" title="Move">${GRIP}</span><span class="status"></span><span class="count"></span><span class="sep"></span><button class="btn-pick" title="Pick element (P)">${ICON_PICK}<span>Pick</span></button><button class="btn-draw" title="Freeform region (F)">${ICON_DRAW}<span>Freeform</span></button><span class="sep who-sep"></span><span class="who" title=""><span class="who-kind"></span><span class="who-label"></span><span class="who-id"></span><span class="who-wake"></span><span class="who-host"></span></span><span class="sep"></span><button class="btn-hide" aria-label="Hide toolbar">${ICON_HIDE}</button>`)
   const hl = el('div', 'hl', '<span class="chip"></span>')
+  if (t3Picker) {
+    const pickConversation = document.createElement('button')
+    pickConversation.type = 'button'
+    pickConversation.textContent = 'T3'
+    pickConversation.title = 'Choose a T3 Code conversation'
+    pickConversation.addEventListener('click', event => {
+      if (!event.isTrusted) return
+      const payload = { url: location.href, text: '', submissionId: crypto.randomUUID().replaceAll('-', '') }
+      if (preview) {
+        const popup = preview.openT3()
+        if (popup) popup.submit(payload)
+        else notify('alert', 'Allow the T3 picker window')
+      } else {
+        void boundedReply(chrome.runtime.sendMessage({ type: 'nudge-t3-picker', action: 'open', payload }))
+          .then(result => { if (!result?.opened) notify('alert', result?.error ?? 'T3 picker unavailable') })
+          .catch(() => notify('alert', 'T3 picker unavailable'))
+      }
+    })
+    pill.querySelector('.btn-draw').after(pickConversation)
+  }
   const draw = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   draw.setAttribute('class', 'draw')
   root.appendChild(draw)
@@ -981,7 +1002,20 @@
     saveSnap()
   }
   composer.querySelector('.cancel').addEventListener('click', () => setMode('idle'))
-  composer.querySelector('.send').addEventListener('click', send)
+  composer.querySelector('.send').addEventListener('click', () => send())
+  if (t3Picker) {
+    const sendToT3 = document.createElement('button')
+    sendToT3.type = 'button'
+    sendToT3.textContent = 'Send to T3…'
+    sendToT3.addEventListener('click', event => {
+      if (!event.isTrusted || !picked) return
+      if (!ta.value.trim()) { notify('alert', 'Add feedback before sending to T3'); return }
+      const popup = preview?.openT3?.()
+      if (preview && !popup) { notify('alert', 'Allow the T3 picker window — draft kept'); return }
+      void send('t3', popup)
+    })
+    composer.querySelector('.send').before(sendToT3)
+  }
   // grow the textarea with its content up to the CSS max-height (then it scrolls),
   // so a longer nudge is fully visible while typing instead of a fixed peephole
   const autoGrow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px' }
@@ -1211,20 +1245,22 @@
     return { ok: true, queued: false, id: body.id, withdrawn: body.withdrawn === true }
   }
 
-  async function send() {
+  async function send(destination, popup) {
     if (!picked || composer.querySelector('.send').disabled) return
     const btn = composer.querySelector('.send')
     btn.disabled = true // acquire before any await; double-click is one submission
     try {
-      await sendDraft()
+      await sendDraft(destination, popup)
     } catch {
+      popup?.close()
       notify('alert', 'Send interrupted — draft kept; check History before retrying')
     } finally {
       btn.disabled = false
     }
   }
 
-  async function sendDraft() {
+  let t3Draft = null
+  async function sendDraft(destination, popup) {
     // A new submission must not race initial privileged identity registration.
     // Retry a failed registration using the privileged worker; never invent a
     // page-controlled tab token.
@@ -1238,7 +1274,7 @@
       return
     }
     if (!picked) return
-    if (preview) {
+    if (preview && destination !== 't3') {
       if (!preview.recipient || (picked.recipient && picked.recipient !== preview.recipient)) {
         notify('alert', 'No matching agent — draft kept. Run /groundworks-nudge in the preview worktree.')
         return
@@ -1296,6 +1332,19 @@
       selectionGeneration: target.generation,
       submissionId: crypto.randomUUID().replaceAll('-', ''),
       submissionCreatedAt: new Date().toISOString(),
+    }
+    if (destination === 't3') {
+      if (!payload.text) { notify('alert', 'Add feedback before sending to T3'); return }
+      if (t3Draft?.target !== target || t3Draft.payload.text !== payload.text) t3Draft = { target, payload }
+      if (popup) {
+        popup.submit(t3Draft.payload)
+        return
+      }
+      const picker = await boundedReply(chrome.runtime.sendMessage({
+        type: 'nudge-t3-picker', action: 'open', payload: t3Draft.payload,
+      }), 5000)
+      if (!picker?.opened) notify('alert', picker?.error ?? 'T3 picker unavailable — draft kept')
+      return
     }
     // A lost RPC acknowledgement is ambiguous. Retrying unchanged work must
     // retain its entire payload (including captured pixels), not mint a token.
@@ -2047,44 +2096,92 @@
     if (!preview) try { chrome.runtime.sendMessage({ type: 'nudge-state', active: mode !== 'off', bridgeOk: wsOk, agentLive, open: openCount }) } catch { /* extension reloading */ }
   }
   let sock, retryTimer, retryDelay = 3000, hadOutage = false, lastHelloUrl = null
-  // A handshake that never completes keeps the socket CONNECTING, and connect()
-  // refuses to open a second one meanwhile: without a bound the tab stayed
-  // offline until the browser gave up on its own (2026-12-13).
   const HANDSHAKE_MS = 5000
-  let handshakeTimer = null
+  const PULSE_MS = 3000
+  const FRESHNESS_MS = 11_000
+  let handshakeTimer
+  let pulseTimer
+  let pulseSequence = 0
+  let lastPulseSent = 0
+  let lastPulseAck = 0
+  let pulseStartedAt = 0
   let endpointReady = false
-  let dead = false // set by the orphan cleanup: NOTHING may reconnect afterwards
+  let dead = false // orphan cleanup closes this document's connection permanently
+
+  function disconnect(current) {
+    if (dead || sock !== current) return
+    clearTimeout(handshakeTimer)
+    clearInterval(pulseTimer)
+    sock = null
+    // Retire this generation before close. A stalled socket's close callback
+    // may arrive after the next connection has already become ready.
+    current.onclose = current.onerror = null
+    try { current.close() } catch { /* already closed */ }
+    if (wsOk && !hadOutage) { notify('alert', 'Bridge disconnected'); hadOutage = true }
+    wsOk = false; agentLive = false; updatePill(); scheduleRetry()
+    if (statusMenu.classList.contains('on')) renderStatusMenu()
+    try { chrome.runtime.sendMessage({ type: 'nudge-bridge-down' })?.catch(() => {}) } catch { /* orphan */ }
+  }
+
+  function probe(current) {
+    if (dead || sock !== current || document.hidden || !wsOk || bridgeCapabilities.transportPulse !== 1) return
+    const now = performance.now()
+    if (!pulseStartedAt) pulseStartedAt = now
+    if (now - pulseStartedAt >= FRESHNESS_MS) {
+      disconnect(current)
+      return
+    }
+    const sequence = ++pulseSequence
+    // Accept any newer acknowledgement from this connection, including one
+    // delayed beyond a polling interval. Never extend freshness on sends.
+    lastPulseSent = sequence
+    try { current.send(JSON.stringify({ type: 'transport-ping', sequence })) } catch { disconnect(current) }
+  }
+
   function connect() {
     if (dead || !endpointReady || (sock && [0, 1].includes(sock.readyState))) return
     clearTimeout(retryTimer)
     let current
     try { current = new WebSocket(WS); sock = current } catch { return scheduleRetry() }
+    lastPulseSent = lastPulseAck = pulseStartedAt = 0
     clearTimeout(handshakeTimer)
+    clearInterval(pulseTimer)
     handshakeTimer = setTimeout(() => {
-      if (dead || sock !== current || current.readyState !== 0) return
-      try { current.close() } catch { /* already failing */ } // onclose schedules the retry
+      if (sock === current && !wsOk) disconnect(current)
     }, HANDSHAKE_MS)
     current.onopen = () => {
-      if (sock === current) clearTimeout(handshakeTimer)
       if (dead || sock !== current) return
-      try { current.send(JSON.stringify({ type: 'hello', url: location.href, browserSource })); lastHelloUrl = location.href } catch { /* racing close */ }
-      if (hadOutage) { notify('check', 'Bridge reconnected'); hadOutage = false }
-      wsOk = true; retryDelay = 3000; updatePill(); flushQueue()
+      try { current.send(JSON.stringify({ type: 'hello', url: location.href, browserSource })); lastHelloUrl = location.href } catch { disconnect(current) }
     }
     current.onmessage = (e) => {
       if (dead || sock !== current) return
       try {
         const msg = JSON.parse(e.data)
-        if (msg.type === 'pins') {
+        if (msg.type === 'transport-pong' && Number.isSafeInteger(msg.sequence) &&
+            msg.sequence > lastPulseAck && msg.sequence <= lastPulseSent) {
+          lastPulseAck = msg.sequence
+          pulseStartedAt = performance.now()
+        }
+        if (msg.type === 'pins' && Array.isArray(msg.pins)) {
           bridgeCapabilities = msg.capabilities || {}
           agentLive = !!msg.agentLive
           if (agentLive && msg.agentLabel && msg.agentLabel !== agentLabel) { const s = splitLabel(msg.agentLabel); notify('check', `Agent: ${s.name}`, s.port ? `localhost:${s.port}` : '') }
           agentLabel = agentLive ? msg.agentLabel || null : null
-          agentWake = agentLive ? (msg.agentWake || null) : null
+          agentWake = agentLive ? msg.agentWake || null : null
           agents = msg.agents || []
-          if (whoMenu.classList.contains('on')) renderWhoMenu() // live refresh
-          if (statusMenu.classList.contains('on')) renderStatusMenu() // live refresh: arm/disarm reflects at once
+          const first = !wsOk
+          if (first) {
+            clearTimeout(handshakeTimer)
+            retryDelay = 3000
+            wsOk = true
+            if (hadOutage) { notify('check', 'Bridge reconnected'); hadOutage = false }
+            pulseTimer = setInterval(() => probe(current), PULSE_MS)
+            probe(current)
+          }
+          if (whoMenu.classList.contains('on')) renderWhoMenu()
+          if (statusMenu.classList.contains('on')) renderStatusMenu()
           acceptPins(msg.pins)
+          if (first) { updatePill(); flushQueue() }
         }
         if (msg.type === 'capture-after' && !msg.pin?.browserSource) captureAfter(msg.pin)
         if (msg.type === 'capture-after-v2' && bridgeCapabilities.sourceBoundEvidence === 1)
@@ -2092,20 +2189,9 @@
         if (msg.type === 'reload' && NUDGE_PLATFORM.developmentReload) chrome.runtime.sendMessage({ type: 'nudge-dev-reload' })
       } catch { /* ignore malformed frames */ }
     }
-    current.onclose = () => {
-      if (sock === current) clearTimeout(handshakeTimer)
-      if (dead || sock !== current) return
-      if (wsOk && !hadOutage) { notify('alert', 'Bridge disconnected'); hadOutage = true }
-      wsOk = false; agentLive = false; updatePill(); scheduleRetry()
-      if (statusMenu.classList.contains('on')) renderStatusMenu()
-      // ask the SW to (re)start the bridge via the native host — Chrome heals itself
-      try { chrome.runtime.sendMessage({ type: 'nudge-bridge-down' }) } catch { /* orphan */ }
-    }
-    current.onerror = () => { if (dead || sock !== current) return; try { current.close() } catch { /* already closed */ } }
+    current.onclose = current.onerror = () => disconnect(current)
   }
-  // exponential backoff, capped LOW (browser-tools-mcp reconnects at a fixed 5s —
-  // a tab must not be blind for half a minute after a bridge restart), plus an
-  // immediate retry when the user returns to the tab
+
   function scheduleRetry() {
     if (dead) return
     clearTimeout(retryTimer)
@@ -2114,6 +2200,7 @@
   }
   const onVisibility = () => {
     if (dead || !endpointReady || document.hidden) return
+    if (wsOk && sock) probe(sock)
     if (!wsOk) { retryDelay = 3000; connect() }
     else {
       flushQueue()
@@ -2334,6 +2421,7 @@
       window.removeEventListener('focus', onVisibility)
       clearTimeout(retryTimer)
       clearTimeout(handshakeTimer)
+      clearInterval(pulseTimer)
       try { if (sock) { sock.onclose = null; sock.onerror = null; sock.close() } } catch { /* already dead */ }
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('mousemove', onMove, true)

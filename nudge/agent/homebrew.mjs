@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { bridgeIdentity, compatibleIdentity, ensureBridge } from '../bridge/lifecycle.mjs'
 import { acquireStoreLease } from '../bridge/lease.mjs'
 import { resolveStoreDir } from './runtime.mjs'
+import { syncT3SandboxService, t3SandboxPlistPath } from './t3-connection.mjs'
 
 const ENTRY = fs.realpathSync(fileURLToPath(import.meta.url))
 const PACKAGE = path.resolve(path.dirname(ENTRY), '..')
@@ -71,7 +72,8 @@ function replace(file, value) {
 
 function installationFiles(runtime) {
   const home = os.homedir()
-  const files = [LAUNCHER, SETTINGS, path.join(LIVE, 'bridge/native-host-wrapper.sh')]
+  const files = [LAUNCHER, SETTINGS, path.join(LIVE, 'bridge/native-host-wrapper.sh'),
+    ...(process.platform === 'darwin' ? [t3SandboxPlistPath(home)] : [])]
   for (const [prefix, browsers] of process.platform === 'darwin'
     ? [['Library/Application Support', ['Google/Chrome', 'Chromium']]]
     : [['.config', ['google-chrome', 'chromium']]]) {
@@ -165,7 +167,7 @@ async function setup(runtime = 'all') {
       if (!path.isAbsolute(oldBridge) || !oldBridge.endsWith('/bridge/bridge.mjs'))
         throw new Error(`Cannot identify the Nudge process on port ${PORT}`)
       restart = oldBridge !== BRIDGE || identity.version !== metadata.bridgeVersion ||
-        changed.some(file => file.startsWith('bridge/') || /^agent\/(runtime|preview-hosts|t3-status)\.mjs$/.test(file))
+        changed.some(file => file.startsWith('bridge/') || /^agent\/(runtime|preview-hosts|t3-[\w-]+)\.mjs$/.test(file))
     }
     const updated = []
     let registrationStarted = false, started = false, cutover = false, output = []
@@ -190,6 +192,9 @@ async function setup(runtime = 'all') {
         script('agent/setup-agent.sh', [runtime], { NUDGE_LAUNCHER_TARGET: path.join(LIVE, 'agent/launch.sh') }),
         script('bridge/install-native-host.sh', [], { NUDGE_NODE_BIN: nativeNode() }),
       ]
+      const sandboxRestart = changed.some(file => file.startsWith('lib/') || file.startsWith('bridge/') ||
+        file.startsWith('extension/t3-picker.') || /^agent\/(runtime|preview-hosts|t3-[\w-]+)\.mjs$/.test(file))
+      syncT3SandboxService({ home: os.homedir(), store, live: LIVE, nodeBin: nativeNode(), restart: sandboxRestart })
       const settings = { runtime, fingerprint: process.env.GROUNDWORKS_NUDGE_FINGERPRINT ?? null,
         groundworksVersion: process.env.GROUNDWORKS_NUDGE_PACKAGE_VERSION ?? null,
         source: process.env.GROUNDWORKS_NUDGE_SOURCE ?? null }

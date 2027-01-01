@@ -19,14 +19,17 @@ const ARTIFACT_ROOT = path.join(ROOT, 'artifacts/safari')
 export const RUNTIME_FILES = Object.freeze([
   'LICENSE', 'INSTALL.md',
   'agent/groundworks-nudge.mjs', 'agent/launch.sh', 'agent/acp-wake.mjs', 'agent/codex-wake.mjs', 'agent/t3-status.mjs', 'agent/homebrew.mjs', 'agent/status-check.mjs', 'agent/runtime.mjs', 'agent/nudge-context.mjs', 'agent/preview-hosts.mjs',
+  'agent/t3-client.mjs', 'agent/t3-connection.mjs', 'agent/t3-delivery.mjs', 'agent/t3-directory.mjs', 'agent/t3-preview-binding.mjs',
   'agent/nudge-session-start.sh', 'agent/NUDGE-SKILL.md', 'agent/setup-agent.sh',
   'bridge/bridge.mjs', 'bridge/store.mjs', 'bridge/images.mjs', 'bridge/watch-nudges.mjs',
+  'bridge/t3-control.mjs', 'bridge/t3-outbox.mjs',
   'bridge/lease.mjs', 'bridge/lifecycle.mjs', 'bridge/native-host.mjs', 'bridge/http-boundary.mjs',
   'bridge/demo.html', 'bridge/install-native-host.sh',
   'bridge/package.json', 'bridge/package-lock.json',
   'extension/manifest.json', 'extension/platform.js', 'extension/sw.js',
   'extension/queue.js', 'extension/content.js', 'extension/page-hook.js',
   'extension/styles.js', 'extension/options.html', 'extension/options.js',
+  'extension/t3-picker.html', 'extension/t3-picker.css', 'extension/t3-picker.js',
   'extension/vendor/finder.js', 'extension/vendor/finder-LICENSE.txt', 'extension/vendor/lucide-LICENSE.txt', 'extension/fonts/rn-sans.woff2',
   'extension/fonts/rn-sans-italic.woff2', 'extension/fonts/rn-mono.woff2',
   'extension/fonts/README.md', 'extension/fonts/OFL-IBMPlexSans.txt',
@@ -37,7 +40,8 @@ export const RUNTIME_FILES = Object.freeze([
 ].sort())
 
 const TAILNET_FILES = ['sandbox-orders', 'tailnet/app-nudge', 'tailnet/preview-client', 'tailnet/preview-transport',
-  'tailnet/sandbox-nudge', 'tailnet/tailnet-preview'].map(file => 'lib/' + file + '.mjs')
+  'tailnet/sandbox-nudge', 'tailnet/tailnet-preview', 'tailnet/t3-portal', 'tailnet/t3-portal-client',
+  'tailnet/t3-sandbox', 'tailnet/t3-sandbox-picker', 'tailnet/t3-sandbox-client', 'tailnet/t3-local'].map(file => 'lib/' + file + '.mjs')
 
 export function runtimeFingerprint() {
   const sources = [...RUNTIME_FILES.map(file => path.join(ROOT, file)),

@@ -14,9 +14,13 @@ groundworks nudge status --check
 Setup installs the locked WebSocket dependency, starts or reuses the loopback
 bridge, writes the browser host registration and installs the agent skill and
 hooks. An agent still opts in with `/groundworks-nudge` in its own session.
-Use `setup codex` or `setup claude-code` to select one runtime. Later setup or
-automatic synchronization remembers that choice. Add `~/.local/bin` to PATH for
-the compatibility command `groundworks-nudge`.
+To route browser feedback and Groundworks sandboxes directly to named T3 Code
+conversations without a per-chat watcher, run `groundworks nudge t3-connect`
+with T3 Code open (`groundworks nudge t3-connect --check` inspects the grant;
+`groundworks nudge t3-disable` disconnects and unloads the local T3 sandbox
+helper). Use `setup codex` or `setup claude-code` to select one runtime. Later
+setup or automatic synchronization remembers that choice. Add `~/.local/bin` to
+PATH for the compatibility command `groundworks-nudge`.
 
 ## Upgrades and repair
 

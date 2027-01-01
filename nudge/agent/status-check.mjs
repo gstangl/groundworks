@@ -73,6 +73,7 @@ export async function checkStatus({
     }
   }
   if (checks.bridge.state === 'connected') {
+    if (identity.t3) checks.t3 = identity.t3
     const tabs = Array.isArray(identity.tabs) ? identity.tabs.filter(tab =>
       appHost(tab, appPort) && (!intendedHost || previewHost(tab.url) === intendedHost) && ['chrome', 'safari', 'private-preview'].includes(tabBrowser(tab))) : null
     const selected = tabs?.filter(tab => !browser || tabBrowser(tab) === browser)
@@ -105,6 +106,7 @@ export async function checkStatus({
   else if (checks.node.state !== 'ready' || checks.dependency.state !== 'ready'
     || !['current', 'not_required'].includes(checks.skill.state)) state = 'setup_required'
   else if (checks.bridge.state !== 'connected') state = 'bridge_required'
+  else if (checks.t3?.state === 'connected' && checks.browser.state === 'connected') state = 't3_selection_available'
   else if (checks.session.state === 'preview_unclaimed') state = 'preview_unclaimed'
   else if (checks.browser.state !== 'connected') state = 'browser_required'
   else if (checks.session.state === 'selection_required') state = 'selection_required'

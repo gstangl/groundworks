@@ -4,7 +4,12 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.9.0
+
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
+- Send browser and sandbox feedback directly to named T3 Code conversations without starting a per-chat watcher. Run `groundworks nudge t3-connect` once with T3 Code open; Groundworks discovers the local T3 server automatically, opens a protected conversation chooser, preserves drafts across recipient switches and bridge restarts, and holds delivery when a conversation is waiting for an answer.
+- Groundworks sandboxes served with `groundworks sandbox serve` or an updated Sandbox Kit on a local Portless `*.localhost` sandbox route connect automatically in stock T3 Code and over authenticated private HTTPS links. On macOS, `groundworks nudge t3-connect` and `groundworks nudge setup` supervise the local sandbox helper at login and restart it on Homebrew upgrades; `groundworks nudge t3-disable` disconnects and unloads it while keeping stored orders.
+- Stabilizes the 1.9.0 prereleases: spot marking in the Sandbox bar, selective `--no-install` task checkouts and local worktree retention, task preview service management and guarded idle sleep, check cost reports and offline release policy comparison. Existing projects can update without a migration.
 
 ## 1.9.0-beta.6
 

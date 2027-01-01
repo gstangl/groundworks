@@ -9,6 +9,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ensureBridge as ensureBridgeShared } from './lifecycle.mjs'
+import { t3ControlSecret } from './t3-control.mjs'
 import { resolveStoreDir } from '../agent/runtime.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -27,7 +28,11 @@ async function ensureBridge() {
   return result.state
 }
 async function reportBridge() {
-  try { send({ ok: true, bridge: await ensureBridge(), port: PORT }) } catch (error) {
+  try {
+    const bridge = await ensureBridge()
+    const t3Control = t3ControlSecret(resolveStoreDir())
+    send({ ok: true, bridge, port: PORT, ...(t3Control && { t3Control }) })
+  } catch (error) {
     // Native messaging stdout is always framed JSON, including startup and
     // retry failures. A listener or spawn failure must never become an
     // unhandled rejection or a false successful connection state.
