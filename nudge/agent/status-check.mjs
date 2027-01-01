@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import { bridgeIdentity, compatibleIdentity } from '../bridge/lifecycle.mjs'
 import { resolveAgentId, resolveAgentRuntime, resolveStoreDir } from './runtime.mjs'
-import { previewHost } from './preview-hosts.mjs'
+import { previewHost, previewWatchCommand } from './preview-hosts.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const GUIDE = 'https://github.com/gstangl/groundworks/blob/main/nudge/INSTALL.md#guided-setup-for-agents'
@@ -82,7 +82,17 @@ export async function checkStatus({
     }
     const own = agentId && Array.isArray(identity.agents) && identity.agents.find(agent => agent?.session === agentId)
     checks.session = { state: !agentId ? 'identity_required' : own ? 'armed' : 'not_armed', wake: own ? (own.wake === 'push' ? 'push' : 'pull') : null }
-    if (own && selected?.length) {
+    const claims = own?.hosts
+    if (Array.isArray(claims) && (intendedHost ? !claims.includes(intendedHost) : claims.length === 0)) {
+      const session = checks.session
+      session.state = 'preview_unclaimed'
+      if (intendedHost) {
+        session.detail = `This watcher does not claim ${intendedHost}. Restart it with the command below.`
+        session.command = previewWatchCommand(appUrl, { label: own.label || agentId, agentId, wake: session.wake })
+      } else {
+        session.detail = 'This watcher claims no preview. Pass --url <preview-url> to status --check for the restart command.'
+      }
+    } else if (own && selected?.length) {
       const routes = Array.isArray(identity.routes) ? identity.routes : []
       const owners = selected.map(tab => routes.find(route => route?.host === appHost(tab, appPort))?.owner?.session)
       checks.session.state = owners.some(owner => owner && owner !== agentId) ? 'selection_required'
@@ -95,6 +105,7 @@ export async function checkStatus({
   else if (checks.node.state !== 'ready' || checks.dependency.state !== 'ready'
     || !['current', 'not_required'].includes(checks.skill.state)) state = 'setup_required'
   else if (checks.bridge.state !== 'connected') state = 'bridge_required'
+  else if (checks.session.state === 'preview_unclaimed') state = 'preview_unclaimed'
   else if (checks.browser.state !== 'connected') state = 'browser_required'
   else if (checks.session.state === 'selection_required') state = 'selection_required'
   else if (checks.session.state !== 'connected') state = 'session_required'

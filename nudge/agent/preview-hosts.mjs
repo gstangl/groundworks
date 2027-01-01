@@ -58,6 +58,12 @@ export function previewHost(value) {
   return url.host.replace(/^127\.0\.0\.1(?=:|$)/, 'localhost')
 }
 
+export function previewWatchCommand(url, { label = '<session label>', agentId, wake } = {}) {
+  const quote = value => "'" + value.replaceAll("'", "'\\''") + "'"
+  const binding = `groundworks-nudge watch --label=${quote(label)} --url ${quote(url)}`
+  return agentId ? `${binding} --agent-id=${quote(agentId)} --wake ${wake}` : binding
+}
+
 export function listeningPorts(ports, { platform = process.platform, procRoot = '/proc', run = execFileSync, onError = null } = {}) {
   const wanted = new Set(ports.filter(port => Number.isInteger(port) && port > 0 && port <= 65535))
   const result = new Map([...wanted].map(port => [port, new Set()]))

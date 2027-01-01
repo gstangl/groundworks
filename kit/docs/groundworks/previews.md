@@ -43,6 +43,8 @@ Use existing `development.json` app/service declarations:
 
 The project script owns backend startup/restarts, isolated ports and data. It receives the service URL as `API_TARGET` and the task's `GROUNDWORKS_TASK_ID`. URL templates may use `{task}` for a project-managed named backend. Scope is explicitly `task` or `shared`; shared health does not prove isolation. Task health returns successful JSON with `task` equal to the current ID. Status probes this independently of frontend success; stopped, unhealthy or wrong-task backends block handover. Binding changes require restarting the owned launch. Credentials, remote service origins and system-variable overrides are rejected. No global service manager or dependency patching is introduced.
 
+[Retire owned preview services](preview-services.md) through their project lifecycle.
+
 ## Interactive browser connection
 
 Inventory the owner's existing browser/profile connection and retain its ID and task tab. Use only that connection and read back the actual tab. Preserve other tabs; use isolated profiles for automated tests. `handoffTaskBrowser` confines `listTabs`/`openTab` to the selected browser and rejects wrong-connection observations; host APIs enforce that selection. Native host discovery needs separate acceptance evidence.

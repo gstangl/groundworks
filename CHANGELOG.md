@@ -6,6 +6,11 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
 
+## 1.9.0-beta.5
+
+- Manage the local services owned by a task preview. Use `groundworks change status --task <id> --services` to inspect them and `groundworks change preview --task <id> --stop --services` to plan their retirement. Add `--write` to apply the plan. Projects opt in through a [service lifecycle provider](kit/docs/groundworks/preview-services.md) that confirms an owned service has stopped and protects services still in use.
+- Nudge reports when a private preview lacks a task association and explains how to open a matching preview before retrying feedback.
+
 ## 1.9.0-beta.4
 
 - Local check phases read the branch, revision and pending edits together. Repeated checks on macOS use fewer Git index threads. Changes to a checkout still invalidate its pending check.

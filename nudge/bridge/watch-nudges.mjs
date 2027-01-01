@@ -237,6 +237,17 @@ setInterval(() => {
 const DISCOVERY_MS = Number(process.env.NUDGE_DISCOVERY_MS || 10_000)
 const PREVIEW_HOSTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '../agent/preview-hosts.mjs')
 let discovering = false
+let completedDiscovery = false
+function updateHosts(found) {
+  previewHosts = nextPreviewHosts(previewHosts, found)
+  IDENTITY.hosts = previewHosts
+  if (!found.complete || completedDiscovery) return
+  completedDiscovery = true
+  if (previewHosts.length === 0) {
+    const report = jsonWake ? console.error : console.log
+    report('Nudge watcher claims no preview. For a preview served outside this project, restart with groundworks-nudge watch --label "<session label>" --url <preview-url>.')
+  }
+}
 function refreshHosts() {
   if (discovering || !scopedProject || explicitHost) return
   discovering = true
@@ -246,14 +257,17 @@ function refreshHosts() {
     try {
       const found = JSON.parse(output)
       if (!Array.isArray(found?.hosts)) return
-      previewHosts = nextPreviewHosts(previewHosts, found)
-      IDENTITY.hosts = previewHosts
+      updateHosts(found)
     } catch { /* malformed output keeps the last answer */ }
   })
 }
 if (explicitHost) previewHosts = [explicitHost]
 else if (scopedProject) {
-  try { previewHosts = discoverPreviews({ cwd: scopedProject }).previews.map(preview => preview.host) } catch { previewHosts = [] }
+  previewHosts = []
+  try {
+    const { previews, complete } = discoverPreviews({ cwd: scopedProject })
+    updateHosts({ hosts: previews.map(preview => preview.host), complete })
+  } catch { /* a failed pass is unknown */ }
   setInterval(refreshHosts, DISCOVERY_MS)
 }
 if (scopedProject || explicitHost) IDENTITY.hosts = previewHosts
