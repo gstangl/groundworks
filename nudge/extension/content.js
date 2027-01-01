@@ -2176,6 +2176,8 @@
   // picking/drawing genuinely need page clicks — and only the immediate margin,
   // so real page clicks farther away dismiss the modal as the page intends.
   const MOAT = 12
+  const MODAL_CONTROL = ['a[href]', 'button', 'input', 'select', 'textarea', 'summary', 'label', '[role="button"]', '[contenteditable]']
+    .map(control => 'dialog:modal ' + control).join(',')
   const nearChrome = (x, y) => {
     const widgets = [pill]
     if (mode === 'composing') widgets.push(composer)
@@ -2197,6 +2199,11 @@
     // (an ACCIDENTAL near-miss) simply doesn't apply to this gesture.
     if (e.shiftKey && mode === 'composing' && picked && !picked.stroke) return
     if (inOverlay(e)) return // a real widget hit — its own handlers run
+    // A modal dialog covers the toolbar and makes it inert, so nobody can be
+    // reaching for it there. Its own controls keep their clicks; on a phone the
+    // toolbar sits exactly where a dialog has its close button (2027-01-01).
+    // The dialog's bare surface stays guarded: a miss must not dismiss it.
+    if (e.target.closest?.(MODAL_CONTROL)) return
     // caught at WINDOW capture, the first hop: stopping here blocks the page's
     // backdrop-click AND any capture-phase outside-click dismisser downstream
     if (nearChrome(e.clientX, e.clientY)) { e.preventDefault(); e.stopImmediatePropagation() }

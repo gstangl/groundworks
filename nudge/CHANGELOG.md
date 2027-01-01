@@ -7,6 +7,12 @@ bump lands here in the same change — no silent releases.
 
 The changelog is English throughout.
 
+## Unreleased
+
+- Buttons, links and fields of a page's modal dialog work again where the dialog
+  covers the toolbar. The guard around the toolbar swallowed their clicks, which
+  on a phone left a dialog without a working close button.
+
 ## 1.0.0-beta.16 — 2026-12-30
 
 - Chrome's Nudge icon now remembers a click made while a private preview's

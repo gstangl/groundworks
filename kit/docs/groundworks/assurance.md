@@ -42,3 +42,7 @@ A fresh repair review may cover the prior findings and their repair diff, naming
 New receipts live in `.groundworks/evidence/receipts.jsonl`, alongside ignored execution proof. Historical `.groundworks/receipts.jsonl` remains readable and unchanged. Keep generated evidence ignored; tracking it makes later recording a source change. Export or archive these local records separately when sharing proof.
 
 The legacy `accepted_on_proof` field rates evidence readiness; it records neither human acceptance nor framework effectiveness. Permission to implement is not acceptance of the result.
+
+## Local check retrospectives
+
+Run `groundworks check-run --report <evidence.json>` on local request, attempt and finding records. Keep diagnoses separate from checks and raw evidence private. Project adapters can use `lib/check-findings.mjs` to give each red check a specific repair or a diagnostic with a clear decision.

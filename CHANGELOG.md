@@ -6,6 +6,13 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.
 
+## 1.9.0-beta.6
+
+- Run `groundworks check-run --report <evidence.json>` to review check costs and diagnosed findings. Joined requests share an execution but keep their own waits. Reports show missing evidence and can give each failed check a concrete next diagnostic.
+- Project preview providers can opt into guarded idle sleep. The helper checks elapsed inactivity again after admission and lets the provider protect live requests, connections and reserved checks before stopping an owned service.
+- Compare a proposed risk-based release policy offline using exact-range checks, named deferrals and separately recorded nightly proof.
+- Use the controls in a private preview's modal dialog while the Nudge toolbar is visible.
+
 ## 1.9.0-beta.5
 
 - Manage the local services owned by a task preview. Use `groundworks change status --task <id> --services` to inspect them and `groundworks change preview --task <id> --stop --services` to plan their retirement. Add `--write` to apply the plan. Projects opt in through a [service lifecycle provider](kit/docs/groundworks/preview-services.md) that confirms an owned service has stopped and protects services still in use.
