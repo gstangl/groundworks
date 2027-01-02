@@ -4,6 +4,12 @@ All notable changes to Groundworks are documented here. Versions follow Semantic
 
 ## Unreleased
 
+## 1.10.0-beta.1
+
+- Nudge marks elements and areas with one tool, like the pointer in the sandbox bar. Choose **Pick**, then click an element or hold and drag a rectangle. The separate Freeform tool and its `F` key are gone. After updating Groundworks, run `groundworks nudge setup`, then reload the Nudge extension in Chrome and your open app tabs.
+- Sandbox hints list missing thumbnails in the order of the variants.
+- Add `--then-exclusive` after `check-run --then-shared` to let independent code checks share capacity between setup and an exclusive final script.
+
 ## 1.9.0
 
 - Groundworks includes Nudge. Run `groundworks nudge setup` once per development computer to use the shared browser and agent bridge. Authenticated private app previews can send feedback from another device without a second bridge.

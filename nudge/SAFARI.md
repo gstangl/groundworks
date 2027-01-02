@@ -67,7 +67,7 @@ See [Portless Safari/DNS guidance](https://github.com/vercel-labs/portless#safar
 
 **Option+C shows or hides the toolbar; it does not lock its position.** Whenever
 the toolbar is visible, its six-dot handle remains draggable, including while
-Pick or Freeform is selected. Safari may show a second, unassigned shortcut row
+Pick is selected. Safari may show a second, unassigned shortcut row
 for its native toolbar button; it invokes the same show/hide action.
 
 Follow the shared [upgrade instructions](INSTALL.md#upgrades-and-repair). Once
@@ -169,7 +169,7 @@ The following setup deliberately does **not** connect to your normal agent.
 5. When the staged directory changes, reload Groundworks Nudge from that pane
    if Safari offers a reload control; otherwise remove and add the same
    temporary-extension directory again. Reload the test tab afterwards.
-6. Open `http://localhost:4820/demo`. Test Pick, Freeform, a sent prompt and a
+6. Open `http://localhost:4820/demo`. Test Pick with a click and a dragged area, a sent prompt and a
    resolve/after-image cycle. The test resource's worker does not launch a
    native host; the separately started bridge is expected.
 

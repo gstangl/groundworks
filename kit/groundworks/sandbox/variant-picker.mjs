@@ -763,7 +763,7 @@ export function mountVariantPicker(opts){
         return !(p?.title || p?.text || p?.points?.length || p?.controls?.length) && !panelFromNotes()
       })
       if (missingPanels.length) messages.push(`Add a panel or sandboxNote for ${missingPanels.map(v => v.key.toUpperCase()).join(', ')}.`)
-      if (missingThumbs.size) messages.push(`Capture thumbnails for ${[...missingThumbs].map(k => k.toUpperCase()).join(', ')}.`)
+      if (missingThumbs.size) messages.push(`Capture thumbnails for ${variants.filter(v => missingThumbs.has(v.key)).map(v => v.key.toUpperCase()).join(', ')}.`)
     }
     hint.textContent = messages.join(' '); hint.hidden = !messages.length
   }

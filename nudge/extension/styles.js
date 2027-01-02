@@ -6,7 +6,7 @@
 // work without any other repo). Language: monochrome midnight — paper-on-midnight
 // contrast everywhere;
 // COLOUR ONLY FOR STATUS (green live / amber degraded / red dead) and for the
-// on-page marking accent (highlight/lasso, brand terracotta). Type: IBM Plex Sans,
+// on-page marking accent (highlight/area, brand terracotta). Type: IBM Plex Sans,
 // shipped as "Groundworks Nudge Sans" — the rename is an OFL obligation, not a whim:
 // "Plex" is a Reserved Font Name and we ship a subset. See fonts/README.md.
 // Mono only for selectors.
@@ -47,7 +47,7 @@
        drawn at an INLINE left/top so it can be kept fully inside the viewport
        (fitPill) — this rule is the default spot it starts from. */
     .pill {
-      /* Above the full-viewport lasso hit surface; below queue/session menus. */
+      /* Above the full-viewport layer of a dragged area; below queue/session menus. */
       position: fixed; top: 20px; right: 20px; z-index: 1;
       display: none; align-items: center; gap: 2px; pointer-events: auto;
       background: ${MID}; border: 1px solid ${MID_3};
@@ -82,7 +82,7 @@
       display: none; align-items: center; padding: 0 6px 0 4px;
       cursor: pointer; user-select: none; flex: 0 1 auto; min-width: 0; overflow: hidden;
     }
-    /* "Agent:" kind label — the Pick/Freeform button typeface (wght 470, brighter),
+    /* "Agent:" kind label — the Pick button typeface (wght 470, brighter),
        so it reads as a label and the session name behind it as its value */
     .pill .who-kind {
       flex: none; margin-right: 5px; font-size: 12px; line-height: 18px;
@@ -404,7 +404,7 @@
     }
     .draw { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; cursor: crosshair; }
     .draw.on { pointer-events: auto; }
-    .draw path { fill: rgba(180,90,56,.06); stroke: ${ACCENT}; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .draw path { fill: rgba(180,90,56,.06); stroke: ${ACCENT}; stroke-width: 2; stroke-dasharray: 6 4; }
 
     /* ---------- composer: monochrome midnight popover with anchor tip ---------- */
     .composer {

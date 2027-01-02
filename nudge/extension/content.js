@@ -1,6 +1,6 @@
 // Groundworks Nudge content script — UI prompting, fire-and-forget.
 // Pin a PROMPT onto the running UI: element picker with layer chips (pick the
-// ancestor you meant) or freehand lasso, composer, send — nothing stays on the
+// ancestor you meant) or dragged area, composer, send — nothing stays on the
 // page (no persistent markers). Feedback: Lucide-iconed feed chips top right
 // (send/queued/done/connection events), pill badge = prompts in flight on this
 // route, status dot/icon = live chain state (agent listening).
@@ -80,15 +80,14 @@
   root.adoptedStyleSheets = [sheet]
 
   const el = (tag, cls, html) => { const d = document.createElement(tag); d.className = cls; if (html) d.innerHTML = html; root.appendChild(d); return d }
-  // official Lucide glyphs: mouse-pointer + circle-dashed
-  const ICON_PICK = '<svg viewBox="0 0 24 24"><path d="M12.586 12.586 19 19"/><path d="M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"/></svg>'
-  const ICON_DRAW = '<svg viewBox="0 0 24 24"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></svg>'
+  // official Lucide glyph: square-dashed-mouse-pointer, as on the sandbox bar's "Mark a spot"
+  const ICON_PICK = '<svg viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M5 3a2 2 0 0 0-2 2"/><path d="M19 3a2 2 0 0 1 2 2"/><path d="M5 21a2 2 0 0 1-2-2"/><path d="M9 3h1"/><path d="M9 21h2"/><path d="M14 3h1"/><path d="M3 9v1"/><path d="M21 9v2"/><path d="M3 14v1"/></svg>'
   const ICON_HIDE = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' // Lucide x
   // official Lucide grip-vertical as the drag handle — same stroke rendering
   // path as the neighbour icons (a hand-rolled 10x16 viewBox rendered blurry)
   const GRIP = '<svg viewBox="0 0 24 24"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>'
   const pill = el('div', 'pill',
-    `<span class="grip" title="Move">${GRIP}</span><span class="status"></span><span class="count"></span><span class="sep"></span><button class="btn-pick" title="Pick element (P)">${ICON_PICK}<span>Pick</span></button><button class="btn-draw" title="Freeform region (F)">${ICON_DRAW}<span>Freeform</span></button><span class="sep who-sep"></span><span class="who" title=""><span class="who-kind"></span><span class="who-label"></span><span class="who-id"></span><span class="who-wake"></span><span class="who-host"></span></span><span class="sep"></span><button class="btn-hide" aria-label="Hide toolbar">${ICON_HIDE}</button>`)
+    `<span class="grip" title="Move">${GRIP}</span><span class="status"></span><span class="count"></span><span class="sep"></span><button class="btn-pick" title="Click an element or drag an area (P)">${ICON_PICK}<span>Pick</span></button><span class="sep who-sep"></span><span class="who" title=""><span class="who-kind"></span><span class="who-label"></span><span class="who-id"></span><span class="who-wake"></span><span class="who-host"></span></span><span class="sep"></span><button class="btn-hide" aria-label="Hide toolbar">${ICON_HIDE}</button>`)
   const hl = el('div', 'hl', '<span class="chip"></span>')
   if (t3Picker) {
     const pickConversation = document.createElement('button')
@@ -108,7 +107,7 @@
           .catch(() => notify('alert', 'T3 picker unavailable'))
       }
     })
-    pill.querySelector('.btn-draw').after(pickConversation)
+    pill.querySelector('.btn-pick').after(pickConversation)
   }
   const draw = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   draw.setAttribute('class', 'draw')
@@ -164,7 +163,6 @@
     else onWinKeyDown(command)
   })
   const btnPick = pill.querySelector('.btn-pick')
-  const btnDraw = pill.querySelector('.btn-draw')
   pill.querySelector('.count').addEventListener('click', (e) => {
     e.stopPropagation()
     queue.classList.contains('on') ? hideQueue() : showQueue()
@@ -192,13 +190,16 @@
     try { storage.set({ nudgeOff: off }) } catch { /* extension reloading */ }
   }
 
-  // ---------- state: off | idle | picking | drawing | composing ----------
+  // ---------- state: off | idle | picking | composing ----------
   let mode = 'off'
   let picked = null // { el, rect, selector, source, stroke?, chain? }
-  let strokePts = []
-  let strokePath = null
 
-  function clearStroke() { draw.innerHTML = ''; strokePts = []; strokePath = null }
+  function clearStroke() { draw.innerHTML = '' }
+  // While the tool is armed a press marks instead of selecting text, scrolling
+  // under a finger or vanishing into an embedded frame.
+  const toolStyle = document.createElement('style')
+  toolStyle.textContent = 'html, body, body * { cursor: crosshair !important; touch-action: none !important; -webkit-user-select: none !important; user-select: none !important; } iframe { pointer-events: none !important; }'
+  function armPage(on) { if (on) document.head.appendChild(toolStyle); else toolStyle.remove() }
   // ---------- quiet pages: the page carries the conversation, Nudge stays out of sight ----------
   // A page that renders its own choice and feedback (a sandbox variant bar) declares
   // <html data-nudge-chrome="quiet">. Nudge stays ON there — the declared send and
@@ -235,18 +236,16 @@
     mode = next
     applyChrome()
     btnPick.classList.toggle('active', next === 'picking')
-    btnDraw.classList.toggle('active', next === 'drawing')
-    draw.classList.toggle('on', next === 'drawing')
+    dropPress()
     if (next !== 'picking' && next !== 'composing') hl.classList.remove('on')
     if (next !== 'composing') { endComposerDrag(); composer.style.display = 'none'; picked = null; clearStroke(); clearMulti() }
-    document.documentElement.style.cursor = next === 'picking' ? 'crosshair' : ''
+    armPage(next === 'picking')
     // a page's own send control (see "declared send") works while Nudge is on
     if (!preview) document.documentElement.toggleAttribute('data-nudge-send-ready', next !== 'off')
     updatePill() // toolbar icon reflects on/off
     saveSnap() // leaving the composer also CLEARS the restore point (see below)
   }
   btnPick.addEventListener('click', () => setMode(mode === 'picking' ? 'idle' : 'picking'))
-  btnDraw.addEventListener('click', () => setMode(mode === 'drawing' ? 'idle' : 'drawing'))
 
   // The toolbar's own ×: the same "off" as the icon, without the way through the
   // extension's worker. A worker that hangs swallows the click on the icon, and the
@@ -448,7 +447,7 @@
     return parts.join(' > ')
   }
   // shortest UNIQUE selector via vendored @medv/finder (up to 300ms search) —
-  // only at commit points (click/retarget/lasso), never in the mousemove path
+  // only at commit points (click/retarget/area), never in the mousemove path
   // Prefer a REAL id (DevTools convention): unique in the document and not
   // machine-looking. finder's wordLike heuristic rejects legit ids with short
   // segments (#g-modal-title, #dz-card — any segment ≤2 chars) and degrades to
@@ -547,6 +546,7 @@
 
   // ---------- element picking ----------
   function onMove(e) {
+    if (press || picked?.stroke) return // the press decides; a dragged area waits for its composer
     if (mode !== 'picking' || inOverlay(e)) { if (mode === 'picking') hl.classList.remove('on'); return }
     const t = e.target
     if (!(t instanceof Element)) return
@@ -608,45 +608,45 @@
     layersRow.style.display = 'none' // layer chips are a single-pick affordance
   }
 
-  // PICK fires on POINTERDOWN, not click (DevTools-inspector pattern): on live
-  // pages a mousedown can trigger re-renders (RTC comment rail, editor focus
-  // dances) that destroy the target before mouseup — the click event then never
-  // arrives (bit us 2026-07-05 on the v2 editor's comment rail, whose
-  // ProseMirror layer additionally overlays the rail area). preventDefault on
-  // pointerdown also suppresses the whole downstream mouse cascade — pick mode
-  // takes the interaction over completely.
-  // The pick acts on POINTERDOWN — but canceling pointerdown does NOT cancel
-  // the trailing CLICK (only the compatibility mouse events). An anchor under
-  // the pick would still navigate (hash links re-route SPAs, real links unload
-  // the page mid-composer — Suite F fixture finding, 2026-07-05). Swallow EXACTLY
-  // the one trailing click of the pick gesture — not a time window, which would
-  // also kill the user's next deliberate click (that broke the file dialog in
-  // Suite E). A short deadline clears the flag if the click never arrives (the
-  // picked node got detached before click, so the sequence never completes).
+  // One tool, two gestures, as on the sandbox bar: a click marks the element, a
+  // press that travels draws a rectangle and marks the area. The target is taken
+  // on POINTERDOWN (DevTools-inspector pattern) and the page never sees the
+  // press: on live pages a mousedown can trigger re-renders (RTC comment rail,
+  // editor focus dances) that destroy the target before the release (2026-07-05).
+  // preventDefault on pointerdown also suppresses the whole downstream mouse
+  // cascade, but NOT the trailing CLICK. An anchor under the pick would still
+  // navigate (hash links re-route SPAs, real links unload the page mid-composer —
+  // Suite F fixture finding, 2026-07-05). Swallow EXACTLY the one trailing click
+  // of the gesture: the next press or a short deadline clears the flag when that
+  // click never arrives (the picked node got detached).
   let eatNextClick = 0 // timestamp deadline; 0 = nothing pending
   function onClickSuppress(e) {
+    // first, because a drag's click lands on the drawing layer
+    if (eatNextClick && Date.now() < eatNextClick) { eatNextClick = 0; e.preventDefault(); e.stopPropagation(); return }
     if (inOverlay(e)) return
-    if (mode === 'picking') { e.preventDefault(); e.stopPropagation(); return }
-    if (eatNextClick && Date.now() < eatNextClick) { eatNextClick = 0; e.preventDefault(); e.stopPropagation() }
+    if (mode === 'picking') { e.preventDefault(); e.stopPropagation() }
   }
-  function onClick(e) {
+  function onPointerDown(e) {
+    if (e.isPrimary) eatNextClick = 0
     // Shift extends a selection that started as a PLAIN pick, too. The composer
     // is open and mode is 'composing' by then, which used to bail out one line
     // below — so "⇧click add element" (the composer's own placeholder) only ever
     // held when Shift was already down on the very FIRST click (bit us
     // 2026-07-29: "doesn't work reliably" — it worked or not depending on how
-    // the selection happened to start). Element picks only: a lasso region has
+    // the selection happened to start). Element picks only: an area has
     // no element to collect with.
     const extending = mode === 'composing' && e.shiftKey && !!picked && !picked.stroke
     if ((mode !== 'picking' && !extending) || inOverlay(e) || !e.isPrimary) return
     e.preventDefault(); e.stopPropagation()
-    eatNextClick = Date.now() + 700 // consume the trailing click, or lapse
+    if (e.button !== 0) return
     const t = e.target
     if (!(t instanceof Element)) return
+    if (picked?.stroke) { picked = null; clearStroke() } // a new press replaces an area still waiting for its composer
     // The PICK is the mark — no send needed, and for ELEMENTS no screenshot:
     // selector + xpath + innerText + outerHTML + styles fully identify a DOM
-    // node. Screenshots are exclusive to the Freeform (lasso) tool.
+    // node. Screenshots are exclusive to dragged areas.
     if (e.shiftKey) {
+      eatNextClick = Date.now() + 700 // consume the trailing click, or lapse
       // Shift starts/extends a multi-selection (Finder/Figma convention:
       // plain click = ONE fresh element, only Shift collects — 0.10.0 aligned
       // code with the documented behaviour)
@@ -671,9 +671,66 @@
       saveSnap()
       return
     }
+    onMove(e) // a finger has no hover: show what the press takes
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, target: t, rect: null }
+  }
+
+  // ---------- the press: released in place = element, dragged = area ----------
+  const DRAG_START = 8 // px of travel, same as the sandbox bar
+  const AREA_MIN = 6
+  let press = null // { id, x, y, target, rect, dropped? }
+  // A dropped press (Escape, P, toolbar off) marks nothing, but it stays known
+  // until its release so that release and its click do not reach the page.
+  function dropPress() {
+    if (!press) return
+    press.dropped = true
+    draw.classList.remove('on'); clearStroke(); hl.classList.remove('on')
+  }
+  function onPressMove(e) {
+    if (!press || e.pointerId !== press.id) return
+    e.stopPropagation()
+    if (press.dropped) return
+    const x = Math.max(0, Math.min(e.clientX, innerWidth)), y = Math.max(0, Math.min(e.clientY, innerHeight))
+    if (!press.rect) {
+      if (Math.hypot(x - press.x, y - press.y) <= DRAG_START) return
+      hl.classList.remove('on')
+      draw.classList.add('on')
+      // best-effort: the layer covers the viewport anyway
+      try { draw.setPointerCapture(e.pointerId) } catch { /* keep drawing */ }
+    }
+    const left = Math.min(press.x, x), top = Math.min(press.y, y), right = Math.max(press.x, x), bottom = Math.max(press.y, y)
+    press.rect = { left, top, right, bottom, width: right - left, height: bottom - top }
+    redrawStroke(corners(press.rect))
+  }
+  function onPressUp(e) {
+    if (!press || e.pointerId !== press.id) return
+    e.preventDefault(); e.stopPropagation()
+    onPressMove(e) // the release point counts, also when no move reported it
+    const { x, y, target, rect, dropped } = press
+    press = null
+    eatNextClick = Date.now() + 700 // consume the trailing click, or lapse
+    draw.classList.remove('on')
+    if (dropped) return
+    if (!rect) pickElement(target.isConnected ? target : elAt(x, y), x, y)
+    else if (rect.width > AREA_MIN && rect.height > AREA_MIN) markArea(rect)
+    else clearStroke() // a stray line marks nothing; the tool stays armed
+  }
+  function onPressLost(e) {
+    // window capture also sees every element's blur; only the window's own ends the press
+    if (!press || (e.type === 'blur' ? e.target !== window : e.pointerId !== press.id)) return
+    dropPress()
+    press = null
+  }
+  // dragging across text, links or images must not start the page's own selection or drag
+  function onPageDrag(e) { if (press) { e.preventDefault(); e.stopPropagation() } }
+  const PRESS_EVENTS = [['pointermove', onPressMove], ['pointerup', onPressUp], ['pointercancel', onPressLost],
+    ['blur', onPressLost], ['dragstart', onPageDrag], ['selectstart', onPageDrag]]
+
+  function pickElement(t, x, y) {
+    if (!t) { hl.classList.remove('on'); return }
     clearMulti() // plain click resets any active multi-selection to a single pick
     // a part drawn on a canvas: the mark is the part, its host the element
-    const hit = partAt(t, e.clientX, e.clientY)
+    const hit = partAt(t, x, y)
     const node = hit ? hit.host : t
     // single pick: ancestor chain for the layer chips
     const chain = [node]
@@ -773,38 +830,12 @@
     }
   }
 
-  // ---------- freehand lasso (Cursor-Design-Mode-style circling) ----------
-  let drawPointerId = null
-  draw.addEventListener('pointerdown', (e) => {
-    if (mode !== 'drawing' || !e.isPrimary) return
-    e.preventDefault()
-    drawPointerId = e.pointerId
-    strokePts = [[e.clientX, e.clientY]]
-    strokePath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    draw.innerHTML = ''
-    draw.appendChild(strokePath)
-    // capture is best-effort: the svg covers the viewport anyway, and synthetic
-    // pointer events (tests) can make setPointerCapture throw
-    try { draw.setPointerCapture(e.pointerId) } catch { /* keep drawing */ }
-  })
-  draw.addEventListener('pointermove', (e) => {
-    // accept only the pointer that started the stroke, with the button still held -
-    // stray hover events from other sources must not pollute the polyline
-    if (mode !== 'drawing' || !strokePath || e.pointerId !== drawPointerId || !(e.buttons & 1)) return
-    const [lx, ly] = strokePts[strokePts.length - 1]
-    if (Math.hypot(e.clientX - lx, e.clientY - ly) < 4) return // thin the polyline
-    strokePts.push([e.clientX, e.clientY])
-    strokePath.setAttribute('d', 'M' + strokePts.map(p => p.join(' ')).join(' L '))
-  })
-  draw.addEventListener('pointerup', (e) => {
-    if (e.pointerId !== drawPointerId) return
-    drawPointerId = null
-    if (mode !== 'drawing' || strokePts.length < 3) { clearStroke(); return }
-    strokePath.setAttribute('d', strokePath.getAttribute('d') + ' Z') // close the lasso
-    const xs = strokePts.map(p => p[0]), ys = strokePts.map(p => p[1])
-    const bbox = { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) }
-    bbox.width = bbox.right - bbox.left; bbox.height = bbox.bottom - bbox.top
-    // context: topmost real element at the lasso centroid
+  // ---------- dragged area ----------
+  const corners = ({ left, top, right, bottom }) => [[left, top], [right, top], [right, bottom], [left, bottom]]
+  function markArea(bbox) {
+    clearMulti()
+    armPage(false) // an embedded frame under the area answers again
+    // context: topmost real element at the centre of the area
     const cx = bbox.left + bbox.width / 2, cy = bbox.top + bbox.height / 2
     const centerEl = elAt(cx, cy) || document.body
     const selector = cssPath(centerEl), source = sourceHint(centerEl)
@@ -813,10 +844,10 @@
       generation: crypto.randomUUID().replaceAll('-', ''),
       el: centerEl, rect: bbox, selector, source,
       frozen: elementContext(centerEl, selector, source),
-      stroke: strokePts.map(([x, y]) => [Math.round(x), Math.round(y)]),
+      stroke: corners(bbox).map(([x, y]) => [Math.round(x), Math.round(y)]),
       regionAnchor: regionPosition(centerEl),
     }
-    // the circled region is the mark, send stays optional (same as element picks)
+    // the area is the mark, send stays optional (same as element picks)
     postSelection(null, { keepShot: false })
     const selected = picked
     // The composer used to open only AFTER the screenshot came back — so a capture
@@ -836,7 +867,7 @@
       if (shot) postSelection(shot)
       else notify('alert', 'No screenshot — nudge ships with the mark only')
     })()
-  })
+  }
 
   // ---------- composer ----------
   // WHAT is marked — and, after a reload, whether the live element behind the
@@ -989,9 +1020,9 @@
   addEventListener('resize', scheduleAnchor)
   function openComposer(anchorRect) {
     mode = 'composing'
-    document.documentElement.style.cursor = ''
-    btnPick.classList.remove('active'); btnDraw.classList.remove('active')
-    draw.classList.remove('on')
+    armPage(false)
+    btnPick.classList.remove('active')
+    if (picked.stroke) hl.classList.remove('on')
     renderMeta()
     if (picked.stroke || multi.length > 1) layersRow.style.display = 'none' // layer chips are a single-pick affordance
     else renderLayerChips()
@@ -1077,7 +1108,7 @@
     const focusWas = root.activeElement
     const caretWas = focusWas?.tagName === 'TEXTAREA' ? [focusWas.selectionStart, focusWas.selectionEnd] : null
     const hostVisibility = host.style.visibility
-    host.style.visibility = 'hidden' // includes lasso tint, feed and open popovers
+    host.style.visibility = 'hidden' // includes the area's tint, feed and open popovers
     const composerWas = composer.style.display
     composer.style.display = 'none'
     pill.style.display = 'none'
@@ -1108,7 +1139,7 @@
       // while the user is typing into the composer. It used to hide the composer and
       // never put it back: the agent resolving some other nudge on this page made
       // the open input field disappear mid-sentence. Restore exactly what was there —
-      // but ONLY our own hide: the lasso opens the composer on a grace timer while
+      // but ONLY our own hide: an area opens the composer on a grace timer while
       // this capture is still in flight, and that opening must win.
       if (composer.style.display === 'none') composer.style.display = composerWas
       if (focusWas?.isConnected && root.activeElement !== focusWas) {
@@ -1306,8 +1337,9 @@
       if (r.width < 2 && r.height < 2) r = target.rect
     }
     const rect = { left: r.left, top: r.top, width: r.width || (r.right - r.left), height: r.height || (r.bottom - r.top) }
-    // Screenshot ONLY for the Freeform (lasso) tool (region = pixels). Element nudges
+    // Screenshot ONLY for a dragged area (region = pixels). Element nudges
     // ship DOM context only — faster, lighter, no overlay flicker.
+    // 'lasso' is the bridge's stored name for a region outline; a rectangle is its four corners.
     const annotations = target.stroke ? [{ type: 'lasso', points: target.stroke.map(point => [...point]) }] : null
     const res = target.stroke ? await captureRegion(rect, { withHighlight: false }) : null
     let payload = {
@@ -1666,7 +1698,7 @@
         afterRetryTimers.set(pin.id, setTimeout(() => captureAfter(latest.pin, latest.requestId, 0, false), 0))
         return
       }
-      // Chrome rate-limits visible-tab capture; the lasso preview and Send may
+      // Chrome rate-limits visible-tab capture; the area preview and Send may
       // consume that budget immediately before resolve. Retry the SAME private
       // request, bounded below its 30s lease, with the UI fully restored.
       if (!dead && requestId && !afterAttempted.has(pin.id) && !document.hidden && attempt < 3)
@@ -1709,7 +1741,7 @@
       if (statusSeeded && knownStatus.get(p.id) === 'open' && p.status === 'resolved' && samePage(p.url))
         notify('check', `${p.id} done`)
       knownStatus.set(p.id, p.status)
-      // evidence backlog: resolved LASSO prompts on this page that still lack
+      // evidence backlog: resolved AREA prompts on this page that still lack
       // their after-shot (elements are DOM-only — no before, no after)
       if (!p.browserSource && p.status === 'resolved' && p.screenshot && !p.screenshotAfter && samePage(p.url)) captureAfter(p)
     }
@@ -2065,7 +2097,7 @@
     const who = pill.querySelector('.who')
     const showWho = wsOk && (preview || agentLive && !!agentLabel || agents.length > 0)
     const owner = agentLive && agentLabel ? splitLabel(agentLabel) : null
-    // "Agent:" in the Pick/Freeform typeface names what the line behind it IS
+    // "Agent:" in the Pick typeface names what the line behind it IS
     who.querySelector('.who-kind').textContent = owner ? 'Agent:' : ''
     who.querySelector('.who-label').textContent = owner ? owner.name : preview ? 'No agent' : (agents.length ? `${agents.length} sessions` : '')
     // the owner's session id8, visible WITHOUT any click — the un-collidable key
@@ -2216,8 +2248,9 @@
     if (e.key === 'Escape' && statusMenu.classList.contains('on')) { statusMenu.classList.remove('on'); return }
     if (e.key === 'Escape' && whoMenu.classList.contains('on')) { whoMenu.classList.remove('on'); return }
     if (e.key === 'Escape' && queue.classList.contains('on')) { hideQueue(); return }
+    if (e.key === 'Escape' && press && !press.dropped) { dropPress(); return } // the tool stays armed
     if (e.key === 'Escape' && mode !== 'off') { setMode('idle'); return }
-    // single-key tool switch (Figma/Cursor-design-mode convention), tightly
+    // single-key tool toggle (Figma/Cursor-design-mode convention), tightly
     // gated so it never fights the page: only when the overlay is active but not
     // composing, no modifier, focus not in any editable field, no popover open.
     if (mode === 'off' || mode === 'composing') return
@@ -2227,18 +2260,18 @@
     if (e.composedPath().some(isEditable) || isEditable(document.activeElement) || isEditable(root.activeElement)) return
     if (whoMenu.classList.contains('on') || queue.classList.contains('on') || statusMenu.classList.contains('on')) return
     const k = e.key.toLowerCase()
-    if ((k === 'p' || k === 'f') && tucked()) {
+    if (k === 'p' && tucked()) {
       if (offSync()) return // switched off: no key brings the tools back, only the icon or its shortcut
       showOnQuiet(true)
     }
     if (k === 'p') { e.preventDefault(); e.stopPropagation(); setMode(mode === 'picking' ? 'idle' : 'picking') }
-    else if (k === 'f') { e.preventDefault(); e.stopPropagation(); setMode(mode === 'drawing' ? 'idle' : 'drawing') }
   }
   // Window capture, not document: a page that stops presses inside its own
   // chrome at window capture (the sandbox variant bar shields its rows) would
   // otherwise keep picks there from ever reaching Nudge (2026-11-16).
   window.addEventListener('mousemove', onMove, true)
-  window.addEventListener('pointerdown', onClick, true)
+  window.addEventListener('pointerdown', onPointerDown, true)
+  for (const [type, handler] of PRESS_EVENTS) window.addEventListener(type, handler, true)
   window.addEventListener('click', onClickSuppress, true)
   if (!preview) {
     window.addEventListener('click', onDeclaredSend, true)
@@ -2260,7 +2293,7 @@
   // toolbar falls THROUGH and dismisses the page's modal — reaching for the
   // toolbar shouldn't touch the page (bit us 2026-07-07). Absorb near-miss
   // clicks in a thin moat around visible Nudge chrome. Only idle/composing —
-  // picking/drawing genuinely need page clicks — and only the immediate margin,
+  // picking genuinely needs page clicks — and only the immediate margin,
   // so real page clicks farther away dismiss the modal as the page intends.
   const MOAT = 12
   const MODAL_CONTROL = ['a[href]', 'button', 'input', 'select', 'textarea', 'summary', 'label', '[role="button"]', '[contenteditable]']
@@ -2278,7 +2311,7 @@
     return false
   }
   const swallowMoat = (e) => {
-    if (mode === 'off' || mode === 'picking' || mode === 'drawing') return
+    if (mode === 'off' || mode === 'picking') return
     // ...and never a Shift+click that extends the selection: the composer opens
     // BESIDE the mark, so the next element the user wants is often exactly in the
     // moat — the second half of "Shift doesn't work reliably" (2026-07-29).
@@ -2310,8 +2343,8 @@
   // pointerdown for dragging, so leave it through.
   const swallowChromePointer = (e) => {
     if (!inOverlay(e)) return
-    // widgets that genuinely need their OWN pointerdown: the grip (drag), the
-    // draw layer (lasso), and any text field (caret placement / focus — the
+    // widgets that genuinely need their OWN pointerdown: the grip (drag)
+    // and any text field (caret placement / focus — the
     // composer textarea, the History amend input). Everything else in the chrome
     // acts on `click`, so swallowing its pointerdown blocks the page's
     // outside-detector without any loss.
@@ -2323,7 +2356,7 @@
       e.stopImmediatePropagation()
       return
     }
-    if (path.includes(grip) || path.includes(draw)) return
+    if (path.includes(grip)) return
     const t = path[0]
     if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable)) return
     e.stopImmediatePropagation()
@@ -2343,7 +2376,6 @@
       }
       if (msg.pick && !quietPage()) {
         if (mode === 'composing') { ta.focus(); return }
-        if (mode === 'drawing') return
         if (mode === 'off') persistOff(false)
         setMode(mode === 'picking' ? 'idle' : 'picking')
         return
@@ -2376,7 +2408,7 @@
         event.preventDefault(); toggle(true)
       }
     })
-    btnDraw.title = 'Freeform region without screenshot (F)'
+    btnPick.title = 'Click an element or drag an area, without screenshot (P)'
   } else chrome.runtime.onMessage.addListener(onCommand)
   // A toggle applies everywhere at once: the tab that was clicked has already
   // switched — all others (and other localhost ports) listen here.
@@ -2394,7 +2426,7 @@
   // (bit us 2026-07-04: "Cancel does nothing"). Detect invalidation and remove
   // the whole overlay; the refreshed tab gets a fresh, working script. Crucially,
   // tear down the GLOBAL capture-phase listeners too: a removed host still left
-  // onClick/onMove on document, so a dead overlay kept swallowing clicks
+  // the pick handlers on document, so a dead overlay kept swallowing clicks
   // (preventDefault/stopPropagation) and ran openComposer on a detached composer —
   // pinning silently died with NO popover until a manual refresh (bit us
   // 2026-07-05 during the port: "the popover doesn't appear").
@@ -2425,7 +2457,9 @@
       try { if (sock) { sock.onclose = null; sock.onerror = null; sock.close() } } catch { /* already dead */ }
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('mousemove', onMove, true)
-      window.removeEventListener('pointerdown', onClick, true)
+      window.removeEventListener('pointerdown', onPointerDown, true)
+      for (const [type, handler] of PRESS_EVENTS) window.removeEventListener(type, handler, true)
+      armPage(false)
       window.removeEventListener('click', onClickSuppress, true)
       window.removeEventListener('click', onDeclaredSend, true)
       document.removeEventListener('groundworks-nudge:status-request', onStatusRequest)
@@ -2606,9 +2640,8 @@
     tick()
   }
   function redrawStroke(pts) {
-    strokePts = pts.map(([x, y]) => [x, y])
-    strokePath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    strokePath.setAttribute('d', 'M' + strokePts.map(p => p.join(' ')).join(' L ') + ' Z')
+    const strokePath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    strokePath.setAttribute('d', 'M' + pts.map(p => p.join(' ')).join(' L ') + ' Z')
     draw.innerHTML = ''
     draw.appendChild(strokePath)
   }
@@ -2619,7 +2652,6 @@
     multi = (c.multi || []).map(m => ({ el: null, part: m.ctx?.part || null, rect: m.rect || null, selector: m.ctx?.selector, source: m.ctx?.source, frozen: m.ctx, outline: null }))
     if (multi.length) trackMulti()
     mode = 'composing'
-    document.documentElement.style.cursor = ''
     layersRow.style.display = 'none' // no live element yet -> no ancestor chain to offer
     relocating = true // the search starts below; the meta line says so meanwhile
     renderMeta()
@@ -2660,7 +2692,7 @@
     for (const [id, text] of snap.queue?.amend || []) qAmendDraft.set(id, text)
     queueWanted = sameRoute && !!snap.queue?.open
     // 3. the mode the user left the tab in — an overlay they switched off stays off
-    setMode(snap.mode === 'composing' || snap.mode === 'off' ? 'idle' : (snap.mode || 'idle'))
+    setMode(snap.mode === 'picking' ? 'picking' : 'idle')
     // 4. badge, dots and session label from the last known list. The WS frame
     //    overwrites all of it within a moment; this only kills the flicker.
     if (snap.agent) { agentLive = !!snap.agent.live; agentLabel = snap.agent.label || null; agentWake = snap.agent.wake || null; agents = snap.agent.list || [] }

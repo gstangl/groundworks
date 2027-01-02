@@ -267,7 +267,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // hidden for the whole round-trip, and for a capture that never settles
       // (debugger attached) it stayed hidden forever (2026-07-29).
       // echo the caller's token: captures can overlap (the bridge-triggered
-      // after-shot can land inside a lasso capture), and one grab must not clear
+      // after-shot can land inside an area capture), and one grab must not clear
       // the other's overlay bookkeeping
       chrome.tabs.sendMessage(sender.tab.id, { type: 'nudge-grabbed', token: msg.token }).catch(() => { /* tab navigated away */ })
       await validateCapture(sender, msg.browserSource, before)

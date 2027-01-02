@@ -99,7 +99,7 @@ toggles that toolbar on a recognized private preview, even while it loads.
 Option+C starts element picking in the page.
 
 Private previews support element picking, multi-select, DOM and style context,
-freeform coordinates, status, amendments and withdrawals. History is scoped
+area coordinates, status, amendments and withdrawals. History is scoped
 to the exact preview URL and receiving session. Unconfirmed drafts and retries
 stay in the originating tab. After a disconnect, restore connectivity and
 send again explicitly. An unconfirmed submission keeps its ID. If the receiver
@@ -142,7 +142,7 @@ turn in a launcher while arming, so the launcher can identify its owner.
 | Prompt on an element | **Pick** → click the element → type → `↩` |
 | Correct the level | after the click, chips show the parent elements (`td → tr → table`). Click the one you meant |
 | Several elements | `Shift+click` collects elements into one prompt ("swap these two"). Shift+click again removes one. A plain click starts over with one element |
-| Prompt on a region | **Freeform** → circle it with the mouse held down → type → `↩` |
+| Prompt on a region | **Pick** → drag a rectangle with the mouse held down → type → `↩` |
 | Mark only | click an element → send empty. Then write "make *this* larger" in the agent session. Esc clears the current mark |
 | Many changes, fast | send them one after another. The agent works through them strictly in order. The counter in the toolbar shows how many are open |
 | Add a thought to a sent prompt | click the counter → **+ amend** on the row |

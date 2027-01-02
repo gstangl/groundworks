@@ -9,6 +9,12 @@ The changelog is English throughout.
 
 ## Unreleased
 
+## 1.0.0-beta.17 — 2027-01-02
+
+- **Pick** marks elements and areas, like the pointer in the sandbox bar: click
+  for an element, hold and drag for a rectangle. Escape while dragging drops the
+  rectangle and keeps the tool active. The separate Freeform tool and its `F` key
+  are gone. Areas still carry a screenshot where the browser can take one.
 - Buttons, links and fields of a page's modal dialog work again where the dialog
   covers the toolbar. The guard around the toolbar swallowed their clicks, which
   on a phone left a dialog without a working close button.
